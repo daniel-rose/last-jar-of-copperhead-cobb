@@ -18,7 +18,7 @@ function isInBuilding ({ buildings }: GameMap, x: number, y: number): boolean {
   return buildings.some(building => isInside(building, x, y))
 }
 
-// A map has hundreds of trees, so they are sorted into columns once, and only the near ones looked at.
+// A map has hundreds of trees, so they and the campfires are sorted into columns once, and only the near ones looked at.
 const columnWidth = 32
 const columns = new WeakMap<GameMap, Point[][]>()
 
@@ -26,7 +26,7 @@ function propsByColumn (map: GameMap): Point[][] {
   let sorted = columns.get(map)
   if (sorted) return sorted
   sorted = Array.from({ length: Math.ceil(map.width / columnWidth) }, () => [])
-  for (const prop of map.props) {
+  for (const prop of [...map.props, ...map.fires]) {
     const first = Math.floor((prop.x - tuning.footHalfWidth) / columnWidth)
     const last = Math.floor((prop.x + tuning.footHalfWidth) / columnWidth)
     for (let i = first; i <= last; i++) sorted[i]?.push(prop)

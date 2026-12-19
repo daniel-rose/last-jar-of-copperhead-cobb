@@ -23,5 +23,18 @@
   "sign.sign-upper-bridge": "Signpost: Dry Gulp back down the trail, High Ridge over the bridge.",
   "sign.sign-south": "Signpost: Dry Gulp to the west, Deep Hollow to the south.",
   "sign.sign-fork": "Signpost: Dry Gulp to the west, High Ridge to the north.",
-  "sign.sign-ridge": "Signpost: Dry Gulp to the west. Somebody shot the rest of it."
+  "sign.sign-ridge": "Signpost: Dry Gulp to the west. Somebody shot the rest of it.",
+  "season.spring": "Spring",
+  "season.summer": "Summer",
+  "season.autumn": "Autumn",
+  "season.winter": "Winter",
+  "clock.date": "{season}, day {day}",
+  "rest.button": "Rest",
+  "rest.title": "Rest until …",
+  "rest.morning": "Morning, 6:00",
+  "rest.noon": "Noon, 12:00",
+  "rest.evening": "Evening, 18:00",
+  "rest.night": "Night, 22:00",
+  "rest.cancel": "Stay up",
+  "rested": "You doze off. Your back is grateful."
 }

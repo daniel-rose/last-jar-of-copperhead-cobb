@@ -62,3 +62,11 @@ test('holding the phone upright asks to turn it and stops the game', async ({ ga
   await pushStickEast(game)
   await expect.poll(() => playerX(game)).toBeGreaterThan(before + 5)
 })
+
+test('the clock is readable and resting works by touch, in German', async ({ game }) => {
+  const clock = game.locator('#clock')
+  await expect(clock).toContainText('Frühling, Tag 1')
+  await game.getByRole('button', { name: 'Rasten' }).tap()
+  await game.getByRole('button', { name: 'Abends, 18:00' }).tap()
+  await expect(clock).toContainText('18:00')
+})

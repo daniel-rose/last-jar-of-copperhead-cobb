@@ -34,3 +34,24 @@ test('losing focus pauses the game until the player carries on', async ({ game }
   await game.keyboard.down('KeyD')
   await expect.poll(() => playerX(game)).toBeGreaterThan(before + 5)
 })
+
+test('the clock runs, a menu stops it, and resting moves it on', async ({ game }) => {
+  const clock = game.locator('#clock')
+  const time = (): Promise<number> => game.evaluate(() => window.readGame().time)
+  await expect(clock).toContainText('08:00')
+  await expect(clock).toContainText('Spring, day 1')
+  const start = await time()
+  await expect.poll(time).toBeGreaterThan(start)
+
+  await game.getByRole('button', { name: 'Rest' }).click()
+  await expect(game.getByRole('heading', { name: 'Rest until' })).toBeVisible()
+  const stopped = await time()
+  await game.waitForTimeout(400)
+  expect(await time()).toBe(stopped)
+
+  await game.getByRole('button', { name: 'Night, 22:00' }).click()
+  await expect(clock).toContainText('22:00')
+  await game.keyboard.press('KeyR')
+  await game.getByRole('button', { name: 'Morning, 6:00' }).click()
+  await expect(clock).toContainText('Spring, day 2')
+})

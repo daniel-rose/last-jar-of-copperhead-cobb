@@ -1,14 +1,17 @@
 // The only way into the rules layer. Everything else in this folder is internal.
 import { maps, type AreaName, type Place, type Point } from '../maps'
 import { bushToRummage, rummage } from './bushes'
+import { startTime } from './calendar'
 import { directionHome, routeBetween } from './paths'
 import { areaOf, signInReach } from './places'
-import type { Action, GameEvent, GameState, Movement, Outcome } from './state'
+import type { Action, GameEvent, GameState, Movement, Outcome, Suggestion } from './state'
+import { passTime, rest } from './time'
 import { tuning } from './tuning'
 import { walk } from './walking'
 
 export type { AreaName, Place, PlaceKind, Point } from '../maps'
-export type { Action, Facing, Find, GameEvent, GameState, Movement, Outcome, Player } from './state'
+export { calendar, seasons, type Calendar, type Season } from './calendar'
+export type { Action, Facing, Find, GameEvent, GameState, Movement, Outcome, Player, Suggestion } from './state'
 
 /** The same seed followed by the same actions and movements always gives the same game. */
 export function newGame ({ seed }: { seed: number }): GameState {
@@ -17,6 +20,7 @@ export function newGame ({ seed }: { seed: number }): GameState {
   directionHome(maps.county, maps.county.start)
   return {
     random: seed >>> 0,
+    time: startTime,
     map: 'county',
     player: { x, y, facing: 'down', walking: false },
     searchedBush: null,
@@ -28,6 +32,7 @@ export function newGame ({ seed }: { seed: number }): GameState {
 export function act (state: GameState, action: Action): Outcome {
   switch (action.type) {
     case 'rummage': return rummage(state)
+    case 'rest': return rest(state, action.until)
   }
 }
 
@@ -39,11 +44,11 @@ export function advance (state: GameState, movement: Movement, seconds: number):
   for (let i = 0; i < steps; i++) player = walk(map, player, movement, seconds / steps)
   const sign = signInReach(map, player, state.sign)
   const events: GameEvent[] = sign && sign !== state.sign ? [{ type: 'sign', sign }] : []
-  return { state: { ...state, player, sign }, events }
+  return { state: passTime({ ...state, player, sign }, seconds), events }
 }
 
-/** The one action worth offering right now, or null when there is nothing to do. */
-export function suggest (state: GameState): Action | null {
+/** The one action worth offering right now, or null when there is nothing to do. Resting is never pushed on anyone. */
+export function suggest (state: GameState): Suggestion | null {
   return bushToRummage(state) === null ? null : { type: 'rummage' }
 }
 

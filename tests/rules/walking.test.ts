@@ -73,3 +73,8 @@ test.each([
   expect(player.y).toBeGreaterThan(0)
   expect(player.y).toBeLessThanOrEqual(960)
 })
+
+test('nobody walks through a campfire', () => {
+  // One burns in town at x 262, y 520.
+  expect(advance(at(262, 500), { x: 0, y: 1 }, 3).state.player.y).toBeLessThanOrEqual(514)
+})

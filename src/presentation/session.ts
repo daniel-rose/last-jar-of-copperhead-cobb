@@ -1,4 +1,4 @@
-import { act, advance, areaAt, newGame, suggest, wayHome, type Action, type AreaName, type GameEvent, type GameState, type Movement } from '../rules'
+import { act, advance, areaAt, newGame, suggest, wayHome, type Action, type AreaName, type GameEvent, type GameState, type Movement, type Suggestion } from '../rules'
 
 /** After a hiccup the game carries on from where it was instead of catching up. */
 const longestFrame = 0.1
@@ -18,7 +18,7 @@ export class Session {
   }
 
   get state (): GameState { return this.#state }
-  get todo (): Action | null { return suggest(this.#state) }
+  get todo (): Suggestion | null { return suggest(this.#state) }
   get area (): AreaName { return areaAt(this.#state) }
   get wayHome (): Movement | null { return wayHome(this.#state) }
 
@@ -31,7 +31,11 @@ export class Session {
   /** Does what the action button offers. */
   doSuggested (): void {
     const todo = this.todo
-    if (this.running && todo) this.#take(act(this.#state, todo))
+    if (todo) this.do(todo)
+  }
+
+  do (action: Action): void {
+    if (this.running) this.#take(act(this.#state, action))
   }
 
   #take ({ state, events }: ReturnType<typeof act>): void {

@@ -10,8 +10,8 @@
  "tiledversion": "1.11.2",
  "type": "map",
  "version": "1.10",
- "nextlayerid": 8,
- "nextobjectid": 686,
+ "nextlayerid": 9,
+ "nextobjectid": 688,
  "tilesets": [],
  "layers": [
   {"id": 1, "name": "areas", "type": "objectgroup", "draworder": "topdown", "opacity": 1, "visible": true, "x": 0, "y": 0, "objects": [
@@ -712,6 +712,10 @@
    {"id": 683, "name": "sign-south", "type": "sign", "x": 952, "y": 488, "width": 0, "height": 0, "rotation": 0, "visible": true, "point": true},
    {"id": 684, "name": "sign-fork", "type": "sign", "x": 1082, "y": 478, "width": 0, "height": 0, "rotation": 0, "visible": true, "point": true},
    {"id": 685, "name": "sign-ridge", "type": "sign", "x": 1478, "y": 126, "width": 0, "height": 0, "rotation": 0, "visible": true, "point": true}
+  ]},
+  {"id": 8, "name": "fires", "type": "objectgroup", "draworder": "topdown", "opacity": 1, "visible": true, "x": 0, "y": 0, "objects": [
+   {"id": 686, "name": "", "type": "campfire", "x": 262, "y": 520, "width": 0, "height": 0, "point": true, "rotation": 0, "visible": true},
+   {"id": 687, "name": "", "type": "campfire", "x": 1452, "y": 560, "width": 0, "height": 0, "point": true, "rotation": 0, "visible": true}
   ]}
  ]
 }

@@ -29,6 +29,8 @@ export interface GameMap {
   /** Solid things, placed by the middle of their foot. */
   readonly props: ReadonlyArray<Point & { readonly name: PropName }>
   readonly bushes: readonly Point[]
+  /** Campfires, placed by the middle of their foot. They shine at night. */
+  readonly fires: readonly Point[]
   readonly places: readonly Place[]
   readonly signs: readonly Sign[]
 }
@@ -78,6 +80,7 @@ function read (map: TiledMap): GameMap {
     buildings: layer('buildings').map(object => ({ ...rect(object), name: known(buildingNames, object.type) })),
     props: layer('props').map(({ type, x, y }) => ({ name: known(propNames, type), x, y })),
     bushes: layer('bushes').map(({ x, y }) => ({ x, y })),
+    fires: layer('fires').map(({ x, y }) => ({ x, y })),
     places: layer('places').filter(object => object.type !== 'start')
       .map(({ type, name, x, y }) => ({ kind: known(placeKinds, type), id: name, x, y })),
     signs: layer('signs').map(({ name, x, y }) => ({ id: name, x, y }))

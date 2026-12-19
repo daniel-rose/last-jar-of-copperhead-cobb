@@ -828,6 +828,20 @@ OtOwwwTTTTWWWTTTtO..
             if ch != '.': cv.px(i, j, pal[ch])
     return cv
 
+def campfire(frame):
+    """A ring of stones with burning logs; three frames of flicker."""
+    cv = Cv(16, 18)
+    for x, y in ((0, 13), (3, 11), (10, 11), (13, 13), (11, 15), (6, 15), (1, 15)):
+        cv.rect(x, y, 3, 2, STONE[2]); cv.rect(x, y, 2, 1, STONE[3])
+    cv.line(3, 12, 12, 14, [WOOD[2], WOOD[0]]); cv.line(12, 12, 3, 14, [WOOD[3], WOOD[1]])
+    for x, height in ((5, (5, 7, 4)), (7, (10, 8, 11)), (9, (6, 4, 7))):
+        h = height[frame]
+        for j in range(h):
+            y = 12-j
+            for i in range(2 if j < h-3 else 1):
+                cv.px(x+i, y, COPPER[2] if j > h*.6 else COPPER[3] if j > h*.3 else COPPER[4])
+    cv.outline(); return cv
+
 # ---------------------------------------------------------------- ground
 W, H = MAP['width']*MAP['tilewidth'], MAP['height']*MAP['tileheight']
 LAYERS = {layer['name']: layer['objects'] for layer in MAP['layers']}
@@ -868,6 +882,7 @@ def shadows(cv, items):
     cast = [(o['x'], o['y'], items[o['type']].w*.72) for o in LAYERS['props']]
     cast += [(o['x'], o['y'], 20) for o in LAYERS['bushes']]
     cast += [(o['x'], o['y'], 14) for o in LAYERS['signs']]
+    cast += [(o['x'], o['y'], 16) for o in LAYERS['fires']]
     cast += [(o['x']+o['width']/2, o['y']+o['height'], o['width']+8) for o in LAYERS['buildings']]
     layer = Image.new('RGBA', (W, H))
     draw = ImageDraw.Draw(layer)
@@ -953,6 +968,7 @@ for s in PICK or SEASONS:
              'sacks': sacks(), 'crate': crate(), 'logs': logs(), 'stump': stump(), 'rock': rock(4), 'bush': bush(s, 9), 'hound': hound(),
              'house1': house(s, 'log'), 'house2': house(s, 'painted'), 'store_general': store(s, 'general'), 'store_hardware': store(s, 'hardware'),
              'signpost': signpost()}
+    items.update({f'campfire{i}': campfire(i) for i in range(3)})
     for v in 'fbs':
         for f in range(3): items[f'player_{v}{f}'] = char('player', v, f)
     for n in ('hiker', 'hunter', 'patrol'):
