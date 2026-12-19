@@ -17,7 +17,7 @@ nav{position:sticky;top:0;z-index:1;background:var(--plum)}nav>div{max-width:124
 button{font:inherit;font-weight:700;min-height:44px;padding:0 14px;border:0;color:var(--ink);background:#33504c;cursor:pointer}
 button[aria-pressed=true]{background:var(--cu);color:var(--plum)}:focus-visible{outline:3px solid #ffd978;outline-offset:2px}
 .modes{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
-.views{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px}
+.views{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(320px,var(--pair,320px))),1fr));gap:24px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 figure{margin:0;background:var(--field);display:grid;justify-items:center;align-content:end;gap:10px;padding-top:8px}
 figcaption{justify-self:stretch;background:var(--plum);padding:4px 10px;font-size:14px}figure.new figcaption{background:var(--cu);color:var(--plum);font-weight:700}
@@ -47,7 +47,7 @@ const SECTIONS = [
   { key: 'lookout', who: 'oldtimer', title: 'Keep lookout', views: 'f', text: 'A Partner candidate, one hand above the eyes, scans both sides and rises onto tiptoe. Today there is only a standing pose.', old: () => ({ fps: 1, frames: ['oldtimer_f0'] }) }
 ]
 const REST = 0.9                                      // pause before a motion that plays once starts again
-const SPEED = { walk: 66, carry: 46, flee: 90 }       // pixels per second; walking and carrying as in the prototype
+const SPEED = { walk: 66, carry: 66, flee: 90 }       // pixels per second; walking and carrying logs as in the prototype
 const ROUTE = [[190, 176], [350, 176], [350, 218], [190, 218]]; const VIEW = [112, 52]
 const PROPS = [['oak2', 150, 112], ['spruce1', 182, 100], ['spruce2', 300, 102], ['oak1', 340, 118], ['spruce1', 392, 122], ['spruce2', 416, 150], ['logs', 190, 154], ['still', 250, 152], ['bush', 152, 166], ['spruce1', 148, 206], ['oak2', 400, 214], ['stump', 128, 148]]
 
@@ -55,8 +55,10 @@ let atlas, moves, sheet, ground, mode = 'walk', speed = 1, time = 0, walked = 0,
 let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches
 const cells = []
 
+const frameNo = (a, t) => Math.floor(t * a.fps + 1e-6)
+const nextFrame = (a, t) => (frameNo(a, t) + 1) / a.fps
 const frameAt = (a, t) => {
-  const i = Math.floor(t * a.fps)
+  const i = frameNo(a, t)
   return a.frames[a.loop === false ? Math.min(i % Math.round(a.frames.length + REST * a.fps), a.frames.length - 1) : i % a.frames.length]
 }
 // x, y is where the figure stands; frames stand on the middle of their bottom edge
@@ -104,7 +106,7 @@ function build () {
       for (const kind of ['Current', 'New']) {
         const anim = kind === 'New' ? moves[`${s.who || 'player'}_${s.key}_${v}`] : s.old(v); const w = s.key === 'feed' ? 38 : 26
         const fig = document.createElement('figure'); fig.className = kind.toLowerCase()
-        for (const big of [true, false]) { const c = document.createElement('canvas'); c.width = w; c.height = 42; c.setAttribute('role', 'img'); c.setAttribute('aria-label', `${s.title}, ${VIEWS[v]}, ${kind}, ${big ? 'enlarged' : 'game size'}`); fig.append(c); cells.push({ c, big, anim, w }) }
+        for (const big of [true, false]) { const c = document.createElement('canvas'); c.width = w; c.height = 42; c.setAttribute('role', 'img'); c.setAttribute('aria-label', `${s.title}, ${VIEWS[v]}, ${kind}, ${big ? 'enlarged' : 'game size'}`); fig.append(c); cells.push({ c, big, anim, w, time: 0 }) }
         fig.insertAdjacentHTML('beforeend', `<figcaption>${kind}</figcaption>`); box.lastElementChild.append(fig)
       }
       el.lastElementChild.append(box)
@@ -114,14 +116,19 @@ function build () {
 }
 function size () {                                    // whole device pixels, so every pixel comes out square
   const dpr = devicePixelRatio || 1; const fit = (want) => Math.max(1, Math.floor(want * dpr)) / dpr
-  for (const { c, big, w } of cells) { const k = fit(big ? Math.min(9, c.parentElement.clientWidth / w) : gameScale()); c.style.width = Math.min(w * k, c.parentElement.clientWidth) + 'px' }
+  const game = gameScale(); document.body.style.setProperty('--pair', Math.ceil(game * 1.7 * 26) * 2 + 4 + 'px')   // room for enlarged to be clearly larger
+  for (const { c, big, w } of cells) { const k = fit(big ? Math.min(Math.max(9, game * 2), c.parentElement.clientWidth / w) : game); c.style.width = Math.min(w * k, c.parentElement.clientWidth) + 'px' }
   $('stage').style.maxWidth = Math.max(320, fit(gameScale()) * 320) + 'px'
 }
 function paint () {
   scene()
-  for (const { c, anim, w } of cells) { const g = c.getContext('2d'); g.clearRect(0, 0, w, 42); shadow(g, w / 2, 38, 14); draw(g, frameAt(anim, time), w / 2, 39, anim) }
+  for (const { c, anim, w, time } of cells) { const g = c.getContext('2d'); g.clearRect(0, 0, w, 42); shadow(g, w / 2, 38, 14); draw(g, frameAt(anim, time), w / 2, 39, anim) }
 }
-function advance (dt) { time += dt; walked += dt * (SPEED[mode] || 0) }
+function advance (dt) { time += dt; walked += dt * (SPEED[mode] || 0); for (const c of cells) c.time += dt }
+function step () {                                    // every figure moves on by exactly one of its own frames
+  const a = moves[`player_${mode}_s`]; const dt = nextFrame(a, time) - time; time += dt; walked += dt * (SPEED[mode] || 0)
+  for (const c of cells) c.time = nextFrame(c.anim, c.time)
+}
 function loop (now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; if (playing) { advance(dt * speed); paint() } requestAnimationFrame(loop) }
 function controls () {
   $('play').textContent = playing ? 'Pause' : 'Play'
@@ -139,7 +146,7 @@ try {
   document.querySelector('nav').onclick = e => {
     const b = e.target
     if (b.id === 'play') playing = !playing
-    else if (b.id === 'step') { playing = false; advance(1 / 14); paint() } else if (b.dataset.speed) { speed = +b.dataset.speed; playing = true }
+    else if (b.id === 'step') { playing = false; step(); paint() } else if (b.dataset.speed) { speed = +b.dataset.speed; playing = true }
     controls()
   }
 } catch (e) { $('error').textContent = `Could not load ${e.message}. Run "npm run art:review" to generate the art first.` }

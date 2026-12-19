@@ -19,7 +19,7 @@ Open the printed address. To play on a phone, use the network address in the sam
 npm run art:review
 ```
 
-Draws the art afresh and opens a page that plays every motion next to the current version. Needs [uv](https://docs.astral.sh/uv/).
+Draws the art afresh and prints the address of a page that plays every motion next to the current version. Needs [uv](https://docs.astral.sh/uv/).
 
 ## Documentation
 
