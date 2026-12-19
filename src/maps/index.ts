@@ -33,6 +33,17 @@ export interface GameMap {
   readonly signs: readonly Sign[]
 }
 
+// Names typed in Tiled are checked on reading, so that a slip shows up at once instead of as a missing tree.
+const propNames: readonly PropName[] = ['oak1', 'oak2', 'spruce1', 'spruce2', 'rock', 'stump']
+const buildingNames: readonly BuildingName[] = ['store_general', 'store_hardware', 'house1', 'house2', 'hut']
+const areaNames: readonly AreaName[] = ['town', 'farm', 'woods']
+const placeKinds: readonly PlaceKind[] = ['shop', 'customer', 'partner', 'farmer', 'clearing', 'recipe']
+
+function known<T extends string> (names: readonly T[], value: string): T {
+  if (!(names as readonly string[]).includes(value)) throw new Error(`The map has an unknown "${value}"`)
+  return value as T
+}
+
 interface TiledObject extends Rect {
   readonly name: string
   readonly type: string
@@ -61,14 +72,14 @@ function read (map: TiledMap): GameMap {
     width: map.width * map.tilewidth,
     height: map.height * map.tileheight,
     start: { x: start.x, y: start.y },
-    areas: layer('areas').map(object => ({ ...rect(object), name: object.name as AreaName })),
+    areas: layer('areas').map(object => ({ ...rect(object), name: known(areaNames, object.name) })),
     creek: creek.polyline.map(({ x, y }) => ({ x: creek.x + x, y: creek.y + y })),
     bridges: ground.filter(object => object.type === 'bridge').map(rect),
-    buildings: layer('buildings').map(object => ({ ...rect(object), name: object.type as BuildingName })),
-    props: layer('props').map(({ type, x, y }) => ({ name: type as PropName, x, y })),
+    buildings: layer('buildings').map(object => ({ ...rect(object), name: known(buildingNames, object.type) })),
+    props: layer('props').map(({ type, x, y }) => ({ name: known(propNames, type), x, y })),
     bushes: layer('bushes').map(({ x, y }) => ({ x, y })),
     places: layer('places').filter(object => object.type !== 'start')
-      .map(({ type, name, x, y }) => ({ kind: type as PlaceKind, id: name, x, y })),
+      .map(({ type, name, x, y }) => ({ kind: known(placeKinds, type), id: name, x, y })),
     signs: layer('signs').map(({ name, x, y }) => ({ id: name, x, y }))
   }
 }

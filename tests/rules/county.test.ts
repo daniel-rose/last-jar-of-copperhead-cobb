@@ -1,18 +1,19 @@
 import { describe, expect, test } from 'vitest'
-import { advance, areaAt, newGame, places, route, wayHome, type GameState, type PlaceKind } from '../../src/rules'
+import { advance, areaAt, newGame, places, route, wayHome, type GameState, type Outcome, type PlaceKind } from '../../src/rules'
+import { tuning } from '../../src/rules/tuning'
 
 const home = newGame({ seed: 1 })
 const at = (x: number, y: number): GameState => ({ ...home, player: { ...home.player, x, y } })
 
 /** Walks a route with the ordinary movement, so that whatever blocks the player blocks this too. */
-function follow (state: GameState, points: ReadonlyArray<{ x: number, y: number }>): GameState {
+function follow (state: GameState, points: ReadonlyArray<{ x: number, y: number }>, watch?: (outcome: Outcome) => void): GameState {
   for (const point of points) {
-    for (let i = 0; i < 40; i++) {
-      const x = point.x - state.player.x
-      const y = point.y - state.player.y
-      const left = Math.hypot(x, y)
-      if (left < 0.5) break
-      state = advance(state, { x: x / left, y: y / left }, Math.min(0.1, left / 66)).state
+    for (let i = 0; i < 40 && distance(state, point) >= 0.5; i++) {
+      const left = distance(state, point)
+      const towards = { x: (point.x - state.player.x) / left, y: (point.y - state.player.y) / left }
+      const outcome = advance(state, towards, Math.min(0.1, left / tuning.walkSpeed))
+      watch?.(outcome)
+      state = outcome.state
     }
   }
   return state
@@ -71,16 +72,16 @@ test('walls stop the character', () => {
 })
 
 test('walking up to a signpost reads it, once per visit', () => {
-  let state = home
   const read: string[] = []
-  for (const point of route(home, places(home).find(place => place.kind === 'recipe')!)) {
-    for (let i = 0; i < 40 && distance(state, point) >= 0.5; i++) {
-      const left = distance(state, point)
-      const next = advance(state, { x: (point.x - state.player.x) / left, y: (point.y - state.player.y) / left }, Math.min(0.1, left / 66))
-      for (const event of next.events) if (event.type === 'sign') read.push(event.sign)
-      state = next.state
-    }
-  }
+  follow(home, route(home, places(home).find(place => place.kind === 'recipe')!), ({ events }) => {
+    for (const event of events) if (event.type === 'sign') read.push(event.sign)
+  })
   expect(read.length).toBeGreaterThan(0)
   expect(read).toEqual([...new Set(read)])
+})
+
+test('the way from town to the farm does not lead through the woods', () => {
+  const passed = new Set<string>()
+  follow(home, route(home, places(home).find(place => place.kind === 'farmer')!), ({ state }) => passed.add(areaAt(state)))
+  expect([...passed]).toEqual(['town', 'farm'])
 })

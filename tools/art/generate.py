@@ -646,13 +646,13 @@ def planks(cv, x, y, w, h, pal, step):
             cv.px(x+i, y+j, col)
 
 def house(season, kind):
-    cv = Cv(58, 54)
-    wall = [c(x) for x in (('6d6655', '8f8770', 'b7ad8f', 'd3c9a8') if kind else ('3d2926', '5c3c2e', '80543a', 'a67649'))]
+    cv = Cv(58, 54); painted = kind == 'painted'
+    wall = [c(x) for x in (('6d6655', '8f8770', 'b7ad8f', 'd3c9a8') if painted else ('3d2926', '5c3c2e', '80543a', 'a67649'))]
     cv.rect(41, 4, 7, 12, STONE[2]); cv.rect(40, 3, 9, 2, STONE[3])
-    planks(cv, 4, 27, 50, 25, wall, 4 if kind else 5)
-    roof(cv, 1, 57, 9, 29, 11, TIN if kind else RUST+[COPPER[3]], season)
-    door(cv, 24 if kind else 10, 36, 11, 16)
-    for x in ((9, 40) if kind else (28, 42)): pane(cv, x, 34, 9, 9)
+    planks(cv, 4, 27, 50, 25, wall, 4 if painted else 5)
+    roof(cv, 1, 57, 9, 29, 11, TIN if painted else RUST+[COPPER[3]], season)
+    door(cv, 24 if painted else 10, 36, 11, 16)
+    for x in ((9, 40) if painted else (28, 42)): pane(cv, x, 34, 9, 9)
     cv.rect(3, 52, 52, 1, STONE[1]); cv.outline(); return cv
 
 def pictogram(cv, kind, x, y):
@@ -838,7 +838,7 @@ CREEK = next(line(o) for o in LAYERS['ground'] if o['type'] == 'creek')
 BRIDGES = [box(o) for o in LAYERS['ground'] if o['type'] == 'bridge']
 FIELDS = [box(o) for o in LAYERS['ground'] if o['type'] == 'field']
 # trodden ground: where the game starts, and every Clearing, shop door and farmyard
-CLEARINGS = [(o['x'], o['y'], dict(clearing=24, start=24, shop=14, farmer=20)[o['type']])
+TRODDEN = [(o['x'], o['y'], dict(clearing=14, start=24, shop=14, farmer=20)[o['type']])
              for o in LAYERS['places'] if o['type'] in ('clearing', 'start', 'shop', 'farmer')]
 
 BLOCK, REACH = 64, 28
@@ -861,7 +861,7 @@ def dist(near, x, y):
 TRAILS, WATERS = index(PATHS), index([CREEK])
 def trodden(x, y):
     """How far outside the nearest trodden patch a point is; negative inside."""
-    return min(math.hypot((x-cx)/1.75, y-cy)-r for cx, cy, r in CLEARINGS)
+    return min(math.hypot((x-cx)/1.75, y-cy)-r for cx, cy, r in TRODDEN)
 
 def shadows(cv, items):
     """Soft shadows under everything that stands still, painted into the ground once."""
@@ -951,7 +951,7 @@ meta = {}; frames, animations = motions()
 for s in PICK or SEASONS:
     items = {'oak1': oak(s, 3), 'oak2': oak(s, 8), 'spruce1': spruce(s, 2), 'spruce2': spruce(s, 6), 'hut': hut(s), 'still': still(),
              'sacks': sacks(), 'crate': crate(), 'logs': logs(), 'stump': stump(), 'rock': rock(4), 'bush': bush(s, 9), 'hound': hound(),
-             'house1': house(s, 0), 'house2': house(s, 1), 'store_general': store(s, 'general'), 'store_hardware': store(s, 'hardware'),
+             'house1': house(s, 'log'), 'house2': house(s, 'painted'), 'store_general': store(s, 'general'), 'store_hardware': store(s, 'hardware'),
              'signpost': signpost()}
     for v in 'fbs':
         for f in range(3): items[f'player_{v}{f}'] = char('player', v, f)
