@@ -1,0 +1,16 @@
+{
+  "name": "last-jar-of-copperhead-cobb",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prototype": "vite prototype/still-run --host",
+    "prototype:build": "vite build prototype/still-run --base ./ --outDir ../../dist/still-run --emptyOutDir --assetsInlineLimit 1000000 --target es2022"
+  },
+  "dependencies": {
+    "phaser": "^4.3.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  }
+}

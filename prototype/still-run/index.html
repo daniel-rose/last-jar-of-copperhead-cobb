@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Still run prototype</title>
+<meta name="claude:search" content="Playable prototype of one moonshine run for The Last Jar of Copperhead Cobb. The player tends a copper still in an autumn forest, fetches logs, hides from hikers and bribes witnesses. Top-down pixel art browser game with keyboard and touch controls.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<style>
+:root{color-scheme:dark;--plum:#2b1d2a;--ink:#f3ead3;--cu:#e79a4c;--deep:#172827}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--deep);color:var(--ink);font:700 15px/1.3 "Nunito Sans",system-ui,sans-serif;touch-action:none}
+#game{position:absolute;inset:0}#ui{position:absolute;inset:0;pointer-events:none;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.panel{background:rgba(43,29,42,.86);padding:8px 10px}
+#hud{position:absolute;display:grid;grid-template-columns:auto 130px;gap:5px 9px;align-items:center}
+.bar{height:13px;background:#120c12;position:relative}.bar i{position:absolute;inset:0 auto 0 0;background:var(--cu)}
+#temp u{position:absolute;top:0;bottom:0;left:52%;width:22%;background:#6b8f47}#temp i{width:4px;background:#fff;transform:translateX(-2px)}#smokeBar i{background:#cfcabc}
+#info{position:absolute;right:max(12px,env(safe-area-inset-right));text-align:right}
+#alarm{color:#ffb39a;font-size:20px}
+#mash{display:flex;overflow:hidden}#mash u{height:100%}#mash .f{background:#b0453a}#mash .h{background:#e7c15f}#mash .t{background:#85847f}#mash i{inset:0 0 0 auto;background:#120c12}
+#jars b{color:#ffb39a}
+#toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);text-align:center;max-width:44vw}#toast:empty{display:none}
+#stick{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:18px;width:124px;height:124px;border-radius:50%;background:rgba(43,29,42,.5);border:3px solid rgba(243,234,211,.35);pointer-events:auto;touch-action:none;display:none}
+#stick b{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:var(--cu)}
+.touch #stick{display:block}.touch kbd{display:none}
+#acts{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:14px;display:grid;grid-template-columns:auto auto;gap:9px;pointer-events:auto;justify-items:stretch}
+#acts button{min-height:58px;min-width:104px}#acts #main{grid-column:1/-1;min-height:74px;font-size:19px;position:relative;overflow:hidden}#main.hot{animation:p 1s infinite alternate}@keyframes p{to{background:#ffd978}}@media(prefers-reduced-motion:reduce){#main.hot{animation:none}}#main i{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.4)}#main span,#main kbd{position:relative}
+#pause{position:absolute;right:max(12px,env(safe-area-inset-right));top:74px;pointer-events:auto;min-height:44px}
+button{font:inherit;color:var(--ink);background:#33504c;border:0;min-height:48px;padding:6px 12px;cursor:pointer;touch-action:none}
+button:disabled{background:#26302f;color:#9aa394;cursor:default}button.on{background:#6b8f47}button.hot{background:var(--cu);color:var(--plum)}
+kbd{font:inherit;opacity:.65;margin-right:6px}:focus-visible{outline:3px solid #ffd978}
+.sheet{position:absolute;inset:0;display:grid;place-items:center;background:rgba(18,12,18,.6);pointer-events:auto;overflow:auto;padding:12px}
+.sheet>div{background:var(--plum);padding:18px 22px;max-width:560px;width:100%}
+h1{font-size:26px;line-height:1.1;margin:0 0 8px}p{margin:0 0 12px;font-weight:400}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pick button{min-height:64px;text-align:left;padding:12px;background:#94402a}.pick span{display:block;font-weight:400;font-size:14px;margin-top:4px}
+dl{display:grid;grid-template-columns:1fr auto;gap:4px 16px;margin:0 0 12px}dd{margin:0;text-align:right}input[type=range]{width:100%;height:40px;accent-color:var(--cu);touch-action:pan-x;pointer-events:auto}
+#rotate{display:none}@media(orientation:portrait) and (max-width:600px){.touch #rotate{display:block}}
+#rotate{position:absolute;left:12px;right:12px;top:46%;text-align:center}
+#dbg{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font:12px monospace;opacity:.75;white-space:nowrap}
+[hidden]{display:none!important}
+@media(max-height:430px){body{font-size:13px}button{min-height:44px;padding:4px 10px}#acts button{min-height:50px;min-width:92px}#acts #main{min-height:64px;font-size:17px}h1{font-size:21px}.sheet>div{padding:12px 16px}p{margin-bottom:8px}}
+</style></head><body><div id="game"></div>
+<div id="ui">
+<div id="hud" class="panel"><span id="l-temp"></span><div class="bar" id="temp"><u></u><i></i></div><span id="l-smoke"></span><div class="bar" id="smokeBar"><i></i></div><span id="l-fuel"></span><span id="fuel"></span><span id="l-mash"></span><div class="bar" id="mash"><u class="f"></u><u class="h"></u><u class="t"></u><i></i></div><span id="l-jars"></span><span id="jars"></span></div>
+<div id="info" class="panel"><div id="money"></div><div id="alarm"></div></div>
+<button id="pause"></button><div id="toast" class="panel" role="status"></div><div id="rotate" class="panel"></div>
+<div id="stick"><b></b></div><div id="acts"></div><div id="dbg"></div></div>
+<div class="sheet" id="start"></div><div class="sheet" id="end" hidden></div>
+<script type="module" src="./main.js"></script></body></html>
