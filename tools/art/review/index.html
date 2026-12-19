@@ -48,8 +48,8 @@ const SECTIONS = [
 ]
 const REST = 0.9                                      // pause before a motion that plays once starts again
 const SPEED = { walk: 66, carry: 66, flee: 90 }       // pixels per second; walking and carrying logs as in the prototype
-const ROUTE = [[190, 176], [350, 176], [350, 218], [190, 218]]; const VIEW = [112, 52]
-const PROPS = [['oak2', 150, 112], ['spruce1', 182, 100], ['spruce2', 300, 102], ['oak1', 340, 118], ['spruce1', 392, 122], ['spruce2', 416, 150], ['logs', 190, 154], ['still', 250, 152], ['bush', 152, 166], ['spruce1', 148, 206], ['oak2', 400, 214], ['stump', 128, 148]]
+const ROUTE = [[170, 220], [330, 220], [330, 262], [170, 262]]; const VIEW = [92, 96]
+const PROPS = [['oak2', 130, 156], ['spruce1', 162, 144], ['spruce2', 280, 146], ['oak1', 320, 162], ['spruce1', 372, 166], ['spruce2', 396, 194], ['logs', 170, 198], ['still', 230, 196], ['bush', 132, 210], ['spruce1', 128, 250], ['oak2', 380, 258], ['stump', 108, 192]]
 
 let atlas, moves, sheet, ground, mode = 'walk', speed = 1, time = 0, walked = 0, last = 0
 let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -84,13 +84,13 @@ function along (d) {                                  // position and direction 
 function scene () {
   const g = $('scene').getContext('2d'); const part = SECTIONS.find(s => s.key === mode); const list = PROPS.map(([name, x, y]) => ({ name, x, y, w: atlas[name][2] * 0.72 }))
   const people = [along(walked), along(walked + 202)].map((p, i) => ({ ...p, w: 14, ...(i ? { name: frameAt(moves[`player_${mode}_${p.v}`] || moves.player_feed_s, time) } : { name: frameAt(part.old(p.v), time), logs: part.old(p.v).logs }) }))
-  if (mode === 'feed') { Object.assign(people[0], { x: 262, y: 176, name: 'player_b0', flip: false }); Object.assign(people[1], { x: 207, y: 157, flip: false }) }
-  list.push(...people, { name: frameAt(moves.oldtimer_lookout_f, time), x: 318, y: 160, w: 14 })
+  if (mode === 'feed') { Object.assign(people[0], { x: 242, y: 220, name: 'player_b0', flip: false }); Object.assign(people[1], { x: 187, y: 201, flip: false }) }
+  list.push(...people, { name: frameAt(moves.oldtimer_lookout_f, time), x: 298, y: 204, w: 14 })
   g.setTransform(1, 0, 0, 1, -VIEW[0], -VIEW[1]); g.drawImage(ground, 0, 0)
   for (const p of list) shadow(g, p.x, p.y - 1, p.w)
   for (const p of list.sort((a, b) => a.y - b.y)) {
     draw(g, p.name, p.x, p.y, p)
-    if (p.name === 'still') for (let i = -5; i < 6; i++) { const h = Math.max(1, Math.round(6 - Math.abs(i) * 0.7 + Math.sin(time * 11 + i * 2.1) * 1.6)); g.fillStyle = '#c4502c'; g.fillRect(225 + i, 148 - h, 1, h); g.fillStyle = '#ffc65c'; g.fillRect(225 + i, 148 - Math.ceil(h / 2), 1, Math.ceil(h / 2)) }
+    if (p.name === 'still') for (let i = -5; i < 6; i++) { const h = Math.max(1, Math.round(6 - Math.abs(i) * 0.7 + Math.sin(time * 11 + i * 2.1) * 1.6)); g.fillStyle = '#c4502c'; g.fillRect(205 + i, 192 - h, 1, h); g.fillStyle = '#ffc65c'; g.fillRect(205 + i, 192 - Math.ceil(h / 2), 1, Math.ceil(h / 2)) }
   }
   const k = $('scene').clientWidth / 320
   ;['t-old', 't-new'].forEach((id, i) => { const p = people[i]; $(id).style.transform = `translate(${(p.x - VIEW[0]) * k}px,${(p.y - VIEW[1] - (p.logs ? 44 : 32)) * k}px) translate(-50%,-100%)` })

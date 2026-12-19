@@ -1,0 +1,17 @@
+{
+  "title": "The Last Jar of Copperhead Cobb",
+  "hint.keyboard": "Walk with the arrow keys or WASD. Space does what the big button says.",
+  "hint.touch": "Walk with the stick on the left. The big button shows what you can do.",
+  "stick": "Walk",
+  "action.none": "Nothing to do",
+  "action.rummage": "Rummage in the bush",
+  "rummaged.nothing": "Leaves. Nothing but leaves.",
+  "rummaged.boot": "One boot, left foot. Somebody is limping home.",
+  "rummaged.hat": "A hat, well chewed. You leave it to its new owner.",
+  "rummaged.squirrel": "An angry squirrel. It was here first.",
+  "pause.button": "Pause",
+  "pause.title": "Paused",
+  "pause.text": "The woods will wait for you.",
+  "pause.resume": "Keep going",
+  "rotate": "Turn your phone sideways to play."
+}

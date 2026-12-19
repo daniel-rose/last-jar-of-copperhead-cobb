@@ -1,0 +1,17 @@
+{
+  "title": "The Last Jar of Copperhead Cobb",
+  "hint.keyboard": "Laufen mit den Pfeiltasten oder WASD. Die Leertaste macht, was auf dem großen Knopf steht.",
+  "hint.touch": "Laufen mit dem Stick links. Der große Knopf zeigt, was du tun kannst.",
+  "stick": "Laufen",
+  "action.none": "Nichts zu tun",
+  "action.rummage": "Im Busch wühlen",
+  "rummaged.nothing": "Blätter. Nichts als Blätter.",
+  "rummaged.boot": "Ein Stiefel, links. Da humpelt jemand nach Hause.",
+  "rummaged.hat": "Ein Hut, gut durchgekaut. Du lässt ihn dem neuen Besitzer.",
+  "rummaged.squirrel": "Ein wütendes Eichhörnchen. Es war zuerst hier.",
+  "pause.button": "Pause",
+  "pause.title": "Pause",
+  "pause.text": "Der Wald wartet auf dich.",
+  "pause.resume": "Weiter",
+  "rotate": "Dreh dein Handy quer, um zu spielen."
+}
