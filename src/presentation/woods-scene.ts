@@ -10,8 +10,8 @@ type Sprite = keyof typeof atlas
 
 /** The generator draws front, back and side; walking left is the side view mirrored. */
 const views: Record<Facing, 'f' | 'b' | 's'> = { down: 'f', up: 'b', left: 's', right: 's' }
-const stride = [1, 0, 2, 0] as const
-const stridesPerSecond = 7
+const walkFrames = [1, 0, 2, 0] as const
+const walkFramesPerSecond = 7
 
 const groundDepth = -2
 const shadowDepth = -1
@@ -58,8 +58,8 @@ export class WoodsScene extends Phaser.Scene {
     const { x, y, facing, walking } = this.#session.state.player
     if (!walking) this.#walked = 0
     else if (this.#session.running) this.#walked += seconds
-    const step = walking ? stride[Math.floor(this.#walked * stridesPerSecond) % stride.length]! : 0
-    this.#player.setPosition(x, y).setDepth(y).setFrame(`player_${views[facing]}${step}`).setFlipX(facing === 'left')
+    const frame = walking ? walkFrames[Math.floor(this.#walked * walkFramesPerSecond) % walkFrames.length]! : 0
+    this.#player.setPosition(x, y).setDepth(y).setFrame(`player_${views[facing]}${frame}`).setFlipX(facing === 'left')
     this.#playerShadow.setPosition(x, y - 1)
   }
 

@@ -25,11 +25,27 @@ for (const node of document.querySelectorAll<HTMLElement>('[data-label]')) node.
 // ---- messages
 
 const message = element('message')
-let messageTimer = 0
+let messageSeconds = 0
 function say (key: TextKey, seconds: number): void {
   message.textContent = text(key)
-  clearTimeout(messageTimer)
-  messageTimer = window.setTimeout(() => { message.textContent = '' }, seconds * 1000)
+  messageSeconds = seconds
+}
+/** Messages stay while the game is stopped, so nobody misses one behind a sheet. */
+function ageMessage (seconds: number): void {
+  if (!session.running || messageSeconds <= 0) return
+  messageSeconds -= seconds
+  if (messageSeconds <= 0) message.textContent = ''
+}
+
+// ---- buttons
+
+/** Reacts as soon as a finger lands; a click would not come while another finger holds the stick. */
+function onPress (button: HTMLElement, action: () => void): void {
+  button.addEventListener('pointerdown', action)
+  button.addEventListener('mousedown', event => event.preventDefault()) // keeps the focus where it is
+  button.addEventListener('click', event => {
+    if (event.detail === 0) action() // pressed by keyboard or screen reader, without a pointer
+  })
 }
 
 // ---- the game
@@ -58,10 +74,11 @@ function showAction (): void {
   if (actionButton.textContent !== label) actionButton.textContent = label
   actionButton.disabled = !todo
 }
-game.events.on(Phaser.Core.Events.POST_STEP, showAction)
-actionButton.addEventListener('pointerdown', () => session.doSuggested())
-actionButton.addEventListener('click', event => {
-  if (event.detail === 0) session.doSuggested() // pressed by a screen reader or another tool without a pointer
+onPress(actionButton, () => session.doSuggested())
+
+game.events.on(Phaser.Core.Events.POST_STEP, (_time: number, milliseconds: number) => {
+  showAction()
+  ageMessage(milliseconds / 1000)
 })
 
 // ---- pausing
@@ -74,7 +91,7 @@ function setPaused (paused: boolean): void {
   if (paused) element('resume').focus()
   else (document.activeElement as HTMLElement | null)?.blur()
 }
-element('pause').addEventListener('click', () => setPaused(true))
+onPress(element('pause'), () => setPaused(true))
 element('resume').addEventListener('click', () => setPaused(false))
 addEventListener('blur', () => setPaused(true))
 document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true) })

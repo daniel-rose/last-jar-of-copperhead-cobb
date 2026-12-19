@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const address = 'http://localhost:4317'
+// A subfolder, as on GitHub Pages
+const address = 'http://localhost:4317/last-jar/'
 
 export default defineConfig({
   testDir: 'tests/browser',
@@ -16,5 +17,5 @@ export default defineConfig({
     { name: 'touch phone', testMatch: 'touch.spec.ts', use: { ...devices['Pixel 7 landscape'], locale: 'de-DE' } }
   ],
   // Tests play the built game, so build it first; `npm run test:browser` does.
-  webServer: { command: 'npx vite preview --port 4317 --strictPort', url: address }
+  webServer: { command: 'npx vite preview --port 4317 --strictPort --base /last-jar/', url: address }
 })

@@ -11,28 +11,41 @@ async function middle (page: Page, selector: string): Promise<{ x: number, y: nu
 const touch = (fingers: CDPSession, type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: Finger[]) =>
   fingers.send('Input.dispatchTouchEvent', { type, touchPoints })
 
-test('walk with the stick and rummage with the other thumb, in German', async ({ game, context }) => {
+/** Puts a thumb on the stick, pushes it east and keeps it there. */
+async function pushStickEast (page: Page): Promise<{ fingers: CDPSession, thumb: Finger }> {
+  const fingers = await page.context().newCDPSession(page)
+  const stick = await middle(page, '#stick')
+  const thumb = { x: stick.x + 60, y: stick.y, id: 0 }
+  await touch(fingers, 'touchStart', [{ ...stick, id: 0 }])
+  await touch(fingers, 'touchMove', [thumb])
+  return { fingers, thumb }
+}
+
+test('walk with the stick and rummage with the other thumb, in German', async ({ game }) => {
   const action = game.locator('#action')
   await expect(action).toHaveText('Nichts zu tun')
-  const fingers = await context.newCDPSession(game)
-  const stick = await middle(game, '#stick')
-  const left = { ...stick, id: 0 }
-  const pushed = { x: stick.x + 60, y: stick.y, id: 0 }
-
-  await touch(fingers, 'touchStart', [left])
-  await touch(fingers, 'touchMove', [pushed])
+  const { fingers, thumb } = await pushStickEast(game)
   await expectAtOak(game)
   await expect(action).toHaveText('Im Busch wühlen')
 
   const hint = await game.locator('#message').textContent()
-  await touch(fingers, 'touchStart', [pushed, { ...await middle(game, '#action'), id: 1 }])
+  await touch(fingers, 'touchStart', [thumb, { ...await middle(game, '#action'), id: 1 }])
   await expect(game.locator('#message')).not.toHaveText(hint!)
 
   await touch(fingers, 'touchEnd', [])
   await expectStandingStill(game)
 })
 
-test('holding the phone upright asks to turn it and stops the game', async ({ game, context }) => {
+test('the pause button works while the other thumb holds the stick', async ({ game }) => {
+  const { fingers, thumb } = await pushStickEast(game)
+  const pause = { ...await middle(game, '#pause'), id: 1 }
+  await touch(fingers, 'touchStart', [thumb, pause])
+  await touch(fingers, 'touchEnd', [thumb])
+  await expect(game.getByRole('button', { name: 'Weiter' })).toBeVisible()
+  await expectStandingStill(game)
+})
+
+test('holding the phone upright asks to turn it and stops the game', async ({ game }) => {
   const turn = game.getByText('Dreh dein Handy quer')
   await expect(turn).toBeHidden()
   const landscape = game.viewportSize()!
@@ -46,9 +59,6 @@ test('holding the phone upright asks to turn it and stops the game', async ({ ga
   await game.setViewportSize(landscape)
   await expect(turn).toBeHidden()
   const before = await playerX(game)
-  const fingers = await context.newCDPSession(game)
-  const stick = await middle(game, '#stick')
-  await touch(fingers, 'touchStart', [{ ...stick, id: 0 }])
-  await touch(fingers, 'touchMove', [{ x: stick.x + 60, y: stick.y, id: 0 }])
+  await pushStickEast(game)
   await expect.poll(() => playerX(game)).toBeGreaterThan(before + 5)
 })

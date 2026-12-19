@@ -7,7 +7,7 @@ const keys: Record<string, Movement> = {
   ArrowRight: { x: 1, y: 0 }, KeyD: { x: 1, y: 0 }
 }
 
-/** How far the stick's knob travels, and the part of that in which a resting thumb does nothing. */
+/** How far the stick's knob travels in CSS pixels (see #stick in style.css), and the part of that in which a resting thumb does nothing. */
 const reach = 42
 const deadZone = 0.15
 
@@ -16,6 +16,7 @@ export class MovementInput {
   readonly #held = new Set<string>()
   readonly #knob: HTMLElement
   #stick: Movement = { x: 0, y: 0 }
+  #thumb: number | null = null
 
   constructor (stick: HTMLElement) {
     this.#knob = stick.querySelector('i')!
@@ -24,16 +25,24 @@ export class MovementInput {
       this.#held.add(event.code)
       event.preventDefault()
     })
-    addEventListener('keyup', event => this.#held.delete(event.code))
+    addEventListener('keyup', event => {
+      // macOS reports no releases while Command is held, so a key let go meanwhile would stick.
+      if (event.key === 'Meta') this.#held.clear()
+      else this.#held.delete(event.code)
+    })
 
     stick.addEventListener('pointerdown', event => {
+      if (this.#thumb !== null) return // a second finger on the stick changes nothing
+      this.#thumb = event.pointerId
       stick.setPointerCapture(event.pointerId)
       this.#push(stick, event)
     })
     stick.addEventListener('pointermove', event => {
-      if (stick.hasPointerCapture(event.pointerId)) this.#push(stick, event)
+      if (event.pointerId === this.#thumb) this.#push(stick, event)
     })
-    stick.addEventListener('lostpointercapture', () => this.#moveStick(0, 0))
+    stick.addEventListener('lostpointercapture', event => {
+      if (event.pointerId === this.#thumb) this.#letGo()
+    })
   }
 
   get current (): Movement {
@@ -50,6 +59,11 @@ export class MovementInput {
   /** Forgets everything held, for when the page stops hearing about releases. */
   release (): void {
     this.#held.clear()
+    this.#letGo()
+  }
+
+  #letGo (): void {
+    this.#thumb = null
     this.#moveStick(0, 0)
   }
 

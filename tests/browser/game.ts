@@ -6,7 +6,7 @@ export const test = base.extend<{ game: Page }>({
     const errors: string[] = []
     page.on('pageerror', error => errors.push(String(error)))
     page.on('console', entry => { if (entry.type() === 'error') errors.push(entry.text()) })
-    await page.goto('/')
+    await page.goto('./')
     await expect(page.locator('#world canvas')).toBeVisible()
     await use(page)
     expect(errors).toEqual([])

@@ -2,6 +2,9 @@ name: Test and deploy
 
 on: push
 
+# One run per branch at a time, so that an older build can never go live after a newer one.
+concurrency: ${{ github.workflow }}-${{ github.ref }}
+
 permissions:
   contents: read
 
@@ -45,7 +48,6 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    concurrency: pages
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5

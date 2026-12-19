@@ -1,12 +1,17 @@
 import { expect, test } from 'vitest'
-import { act, advance, newGame, suggest, type GameState } from '../../src/rules'
+import { act, advance, newGame, suggest, type GameState, type Movement } from '../../src/rules'
 
 const east = { x: 1, y: 0 }
-const west = { x: -1, y: 0 }
 const rummage = { type: 'rummage' } as const
 
-/** A bush grows a second's walk east of the start. */
-const atBush = (seed = 1): GameState => advance(newGame({ seed }), east, 1).state
+/** Walks until there is something to do. */
+function walkToBush (state: GameState, direction: Movement): GameState {
+  for (let i = 0; i < 1000 && !suggest(state); i++) state = advance(state, direction, 0.05).state
+  return state
+}
+
+/** A bush grows a short walk east of the start. */
+const atBush = (seed = 1): GameState => walkToBush(newGame({ seed }), east)
 
 test('there is nothing to do in the open, and a bush nearby is worth a rummage', () => {
   expect(suggest(newGame({ seed: 1 }))).toBeNull()
@@ -28,13 +33,12 @@ test('the same bush is not worth a second rummage until another one was searched
   expect(suggest(searched)).toBeNull()
   expect(act(searched, rummage).events).toEqual([])
 
-  // The next bush lies north-west of the start, at x 190, y 136.
-  const back = advance(searched, west, 106 / 66).state
-  const second = advance(back, { x: 0, y: -1 }, 58 / 66).state
-  expect(suggest(second)).toEqual(rummage)
-  const both = act(second, rummage).state
-  const again = advance(advance(both, { x: 0, y: 1 }, 58 / 66).state, east, 106 / 66).state
-  expect(suggest(again)).toEqual(rummage)
+  // Further east grows another one. With that searched, the first is worth a look again.
+  const both = act(walkToBush(searched, east), rummage)
+  expect(both.events).toHaveLength(1)
+  const back = walkToBush(both.state, { x: -1, y: 0 })
+  expect(suggest(back)).toEqual(rummage)
+  expect(back.player.x).toBeLessThan(320)
 })
 
 test('different games find different things', () => {

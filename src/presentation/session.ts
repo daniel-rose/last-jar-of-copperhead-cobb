@@ -5,9 +5,11 @@ const longestFrame = 0.1
 
 /** The game being played: the current state, and whether time may pass. */
 export class Session {
+  /** Paused until the player says otherwise. */
+  paused = false
+  /** A phone held upright stops the game for as long as it is held that way. */
+  upright = false
   #state: GameState
-  #paused = false
-  #upright = false
   readonly #onEvent: (event: GameEvent) => void
 
   constructor (seed: number, onEvent: (event: GameEvent) => void) {
@@ -18,15 +20,7 @@ export class Session {
   get state (): GameState { return this.#state }
   get todo (): Action | null { return suggest(this.#state) }
 
-  /** Paused until the player says otherwise. */
-  get paused (): boolean { return this.#paused }
-  set paused (paused: boolean) { this.#paused = paused }
-
-  /** A phone held upright stops the game for as long as it is held that way. */
-  get upright (): boolean { return this.#upright }
-  set upright (upright: boolean) { this.#upright = upright }
-
-  get running (): boolean { return !this.#paused && !this.#upright }
+  get running (): boolean { return !this.paused && !this.upright }
 
   advance (movement: Movement, seconds: number): void {
     if (this.running) this.#take(advance(this.#state, movement, Math.min(seconds, longestFrame)))
