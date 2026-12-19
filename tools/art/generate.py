@@ -2,6 +2,9 @@
 
 Usage: uv run --no-project --with pillow python tools/art/generate.py MAP.json OUT_DIR [season ...]
 
+Writes SEASON.png, SEASON_ground.png, atlas.json (frame: [x, y, width, height]) and
+animations.json (name: frames in order, frames per second, whether it loops).
+
 MAP.json: {"width", "height", "paths": [polyline], "creek": polyline, "clearing": [x, y, radius]}
 """
 import json, math, os, random, sys
@@ -239,9 +242,13 @@ def stamp(cv, rows, pal, ox=0, oy=0):
         for i, ch in enumerate(r):
             if ch != '.': cv.px(ox+i, oy+j, pal[ch])
 
-def char(name, view, frame):
+def palette(name, view):
     spec = CH[name]; pal = {k: c(v) for k, v in {**BASE, **{k: v for k, v in spec.items() if k not in ('head', 'back')}}.items()}
     if view == 'b' and 'back' in spec: pal['B'] = pal['C'] = c(spec['back'])
+    return pal
+
+def char(name, view, frame):
+    spec = CH[name]; pal = palette(name, view)
     heads = HEADS[spec['head']]; i = dict(f=0, b=1, s=2)[view]
     head = grid(heads[i] if i < len(heads) else heads[0])
     body = grid([BODY_F, BODY_B, BODY_S][i]); legs = grid((LEGS_S if view == 's' else LEGS_F)[frame])
@@ -251,6 +258,251 @@ def char(name, view, frame):
     stamp(cv, body, pal, 0, 14+bob)
     stamp(cv, head, pal, 0, bob)
     return cv
+
+# ---------------------------------------------------------------- poses
+# A pose is the same 16 x 28 figure, jointed: torso and head keep their approved drawings, arms and
+# legs are drawn per frame. Coordinates are those of the 16 x 28 figure; the canvas adds PAD_TOP rows
+# above and equal room on both sides, so every frame still stands on the middle of its bottom edge.
+PAD_TOP = 2
+TORSO_F = """
+....RONNNNOR....
+....RDONNODR....
+....RDDOODDR....
+.....DWDDWD.....
+.....DDDDDD.....
+.....DDddDD.....
+.....DDDDDd.....
+.....DDDDDd....."""
+TORSO_B = """
+....RONNNNOR....
+....RDRRRRDR....
+....RRDRRDRR....
+.....RRDDRR.....
+.....DDDDDD.....
+.....DDDDDD.....
+.....DdDDdD.....
+.....DDDDDd....."""
+TORSO_S = """
+.....RRRONN.....
+.....RRRRDO.....
+.....RRRRDD.....
+.....DRRDDD.....
+.....DDDDDD.....
+.....DDDDDD.....
+.....DDDDDD.....
+.....DDDDDD....."""
+HAT_ROWS = 7
+SHOULDERS, HIPS, ALL = range(0, 17), range(21, 28), range(-PAD_TOP, 28)   # rows where parts merge
+
+class Figure:
+    """One frame, built from back to front. Every part gets its own dark outline."""
+    def __init__(s, name, view, w=24):
+        s.name, s.view, s.pal = name, view, palette(name, view)
+        s.ox, s.cv = (w-16)//2, Cv(w, 28+PAD_TOP)
+    def part(s, pixels, join=()):
+        """pixels: {(x, y): colour key or colour}. In the rows of `join` the part merges into what is already there."""
+        cv = Cv(s.cv.w, s.cv.h)
+        for (x, y), col in pixels.items(): cv.px(x+s.ox, y+PAD_TOP, s.pal[col] if isinstance(col, str) else col)
+        solid = cv.im.getchannel('A').load(); solid = {(x, y) for y in range(cv.h) for x in range(cv.w) if solid[x, y]}
+        cv.outline()
+        for y in range(cv.h):
+            for x in range(cv.w):
+                q = cv.get(x, y)
+                if not q[3] or ((x, y) not in solid and y-PAD_TOP in join and s.cv.get(x, y)[3]): continue
+                s.cv.px(x, y, q)
+    def rows(s, rows, y, lean=0, join=()):
+        """Stamp a drawing; `lean` shifts its top row sideways, fading to nothing at the bottom row."""
+        n = len(rows)-1
+        s.part({(i+round(lean*(n-j)/n), y+j): ch for j, r in enumerate(rows) for i, ch in enumerate(r) if ch != '.'}, join)
+    def torso(s, drop=0, lean=0): s.rows(grid(dict(f=TORSO_F, b=TORSO_B, s=TORSO_S)[s.view]), 14+drop, lean, join=HIPS)
+    def head(s, drop=0, dx=0, hat=0, look=0, blink=False):
+        heads = HEADS[CH[s.name]['head']]; i = dict(f=0, b=1, s=2)[s.view]; rows = grid(heads[i])
+        for j, r in enumerate(rows):                         # turning: nose and near eye move, the far eye stays
+            eyes = [k for k, q in enumerate(r) if q == 'e']; nose = [k for k, q in enumerate(r) if q == 'T']
+            near = eyes[0 if look > 0 else -1] if eyes else None
+            to = {k+(look if k == near else 0): 's' if blink else 'e' for k in eyes} | {k+look: 'T' for k in nose}
+            rows[j] = ''.join(to.get(k, 'S' if q in 'eT' else q) for k, q in enumerate(r))
+        for part, dy in ((rows, 0), (rows[:HAT_ROWS], -hat)) if hat else ((rows, 0),):
+            for j, r in enumerate(part):
+                for k, ch in enumerate(r):
+                    if ch != '.': s.cv.px(k+dx+s.ox, j+drop+dy+PAD_TOP, s.pal[ch])
+    def arm(s, pts, w=2, far=False, join=SHOULDERS, hand=True, flat=False):
+        """Sleeve along the joints `pts` (top left of the sleeve), ending in a hand."""
+        path = trace(pts); out = {}; lit, dark, skin = ('r', 'r', 's') if far else ('R', 'r', 'S')
+        for k, (x, y) in enumerate(path):
+            x1, y1 = path[min(k+1, len(path)-1)]; steep = k+1 < len(path) and y1 != y
+            for i in range(w if steep or w == 2 else 2):
+                for j in range(1 if steep else 2): out.setdefault((x+i, y+j), dark)
+        for x, y in path: out[x, y] = lit
+        if w == 3:
+            for x, y in path:
+                if (x+1, y) in out: out[x+1, y] = lit
+        if hand:
+            x, y = path[-1]
+            for i in range(5 if flat else 2):
+                for j in range(1 if flat else 2): out[x+i, y+j] = skin if j == 0 or far else 's'
+        s.part(out, join)
+    def side_leg(s, hip, foot, lift=0, tilt=0, far=False, knee=0):
+        """Leg in side view from hip (x, y) to a foot `foot` columns ahead of the hip, `lift` rows off the ground."""
+        (hx, hy), fx, ankle = hip, 8+foot, 25-lift; out = {}; n = max(1, ankle-hy)
+        for y in range(hy, ankle+1):
+            t = (y-hy)/n; x = round(hx+(fx-hx)*t+knee*math.sin(t*math.pi))
+            for i in (-1, 0, 1): out[x+i, y] = 'd' if far or i == -1 else 'D'
+        shape = {0: ((-1, 0, 1), (-1, 0, 1, 2)), 1: ((-1, 0, 1, 2), (-1, 0)), -1: ((-1, 0, 1), (0, 1, 2))}[tilt]   # flat, toe up, heel up
+        for j, xs in enumerate(shape):
+            for i in xs: out[fx+i, ankle+1+j] = 'k' if not far and i == 0 and j == 1 else 'K'
+        s.part(out, range(0, 23))
+    def front_leg(s, side, lift=0, drop=0):
+        """Leg in front or back view; a raised foot is foreshortened. side: 0 left, 1 right on screen."""
+        x = 9 if side else 5; ankle = 25-lift; out = {}
+        for y in range(21+drop, ankle+1): out[x, y] = 'D'; out[x+1, y] = 'd' if side else 'D'
+        if lift > 1: out[x, ankle] = out[x+1, ankle] = 'd'
+        sole = s.view == 'b' and lift > 1
+        for j in (1, 2): out[x, ankle+j] = 'k' if sole and j == 2 else 'K'; out[x+1, ankle+j] = 'k' if j == 2 else 'K'
+        s.part(out, range(0, 22+drop))
+
+def trace(pts):
+    """Every pixel from joint to joint, without repeats."""
+    out = [pts[0]]
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        n = max(abs(x1-x0), abs(y1-y0))
+        for i in range(1, n+1):
+            q = (round(x0+(x1-x0)*i/n), round(y0+(y1-y0)*i/n))
+            if q != out[-1]: out.append(q)
+    return out
+
+# A gait is one leg's way through eight frames; the other leg runs four frames behind. Side view uses foot
+# (columns ahead of the hip), lift and tilt; front and back view use step, the rows the foot is raised.
+WALK = dict(foot=[5, 3, 0, -2, -5, -3, 1, 4], lift=[0, 0, 0, 0, 0, 2, 2, 1], tilt=[1, 0, 0, 0, -1, -1, 0, 1],
+            step=[0, 0, 0, 0, 1, 2, 2, 1], bob=[1, 1, 0, 0])
+# both feet are off the ground in frames 3 and 7
+RUN = dict(foot=[5, 1, -3, -6, -6, -3, 2, 5], lift=[0, 0, 0, 2, 3, 4, 3, 3], tilt=[0, 0, 0, -1, -1, -1, 0, 1],
+           step=[0, 0, 1, 2, 3, 3, 2, 2], bob=[0, 1, 0, -1])
+WALK_ARM = [-1, -1, 0, 1, 1, 1, 0, -1]                        # swings against the leg of the same side
+
+def stride(f, gait, frame):
+    """Draws both legs."""
+    bob = gait['bob'][frame % 4]; near, far = frame, (frame+4) % 8
+    if f.view == 's':
+        for k, dark in ((far, True), (near, False)):
+            lift = gait['lift'][k]; f.side_leg((8, 21+bob), gait['foot'][k], lift, gait['tilt'][k], dark, knee=2 if lift > 1 else 0)
+    else:
+        for side, k in enumerate((near, far)): f.front_leg(side, gait['step'][k], bob)
+
+def swing_arm(f, side, swing, bob):
+    """Hanging arm in front or back view. swing: 1 forward, -1 back."""
+    toward = swing if f.view == 'f' else -swing               # towards the viewer the hand hangs lower and further in
+    n = 19+bob+(toward > 0)-(toward < 0); bend = 1 if toward > 0 else 0
+    x = 2 if side == 0 else 12; inner = x+(bend if side == 0 else -bend)
+    out = {(3 if side == 0 else 12, 14+bob): 'R'}
+    for y in range(15+bob, n+1):
+        q = inner if y > 17+bob else x
+        out[q, y], out[q+1, y] = ('R', 'r') if side == 0 else ('r', 'R')
+    for i in (0, 1):
+        out[inner+i, n+1] = 'S'
+        if toward > 0: out[inner+i, n+2] = 's'
+    f.part(out, SHOULDERS)
+
+def walk(name, view, frame):
+    f = Figure(name, view); bob = WALK['bob'][frame % 4]
+    if view == 's':
+        reach = [-4, -3, 0, 3, 4, 3, 0, -3][frame]           # near arm, against the near leg
+        f.arm([(8, 15+bob), (8-reach//2+(reach < 0), 17+bob), (8-reach+(reach < 0), 20+bob-(abs(reach) > 2))], far=True)
+        stride(f, WALK, frame); f.torso(bob); f.head(bob)
+        f.arm([(6, 15+bob), (6+reach//3, 18+bob), (7+reach, 20+bob-(abs(reach) > 2))], w=3, join=ALL)
+        return f.cv
+    stride(f, WALK, frame); f.torso(bob)
+    for side in (0, 1): swing_arm(f, side, WALK_ARM[(frame+4*side) % 8], bob)
+    f.head(bob); return f.cv
+
+def log_end(x, y):
+    """The sawn end of a log, 4 x 4."""
+    return {(x+i, y+j): WOOD[1] if (i in (0, 3)) != (j in (0, 3)) else WOOD[4] if (i, j) == (1, 1) else WOOD[3]
+            for i in range(4) for j in range(4) if not (i in (0, 3) and j in (0, 3))}
+def log_side(x, y, n):
+    """A log seen from the side, n long, 3 thick, with the sawn end on the left."""
+    out = {(x+i, y+j): WOOD[(2, 1, 0)[j]] for i in range(n) for j in range(3)}
+    for j in range(3): out[x, y+j] = WOOD[4]
+    for i in range(3, n-1): out[x+i, y] = WOOD[3 if i % 5 < 3 else 2]
+    return out
+
+def carry(name, view, frame):
+    """Walking with an armful of firewood. The load lands one frame after the body."""
+    f = Figure(name, view); bob = WALK['bob'][frame % 4]; load = WALK['bob'][(frame-1) % 4]
+    if view == 's':
+        stride(f, WALK, frame); f.torso(bob); f.head(bob, dx=-1)
+        for x, y in ((10, 18), (14, 18), (12, 15)): f.part(log_end(x, y+load))
+        f.arm([(6, 15+bob), (6, 19+bob), (8, 21+load), (12, 21+load)], join=ALL)
+    elif view == 'f':
+        stride(f, WALK, frame); f.torso(bob)
+        for pts in ([(2, 15+bob), (1, 18+bob), (2, 21+load)], [(12, 15+bob), (13, 18+bob), (12, 21+load)]): f.arm(pts, hand=False)
+        f.head(bob)
+        for x, y, n in ((2, 16, 11), (-1, 19, 17)): f.part(log_side(x, y+load, n))
+        for x in (2, 12): f.part({(x+i, 21+load+j): 'S' if j == 0 else 's' for i in (0, 1) for j in (0, 1)})
+    else:
+        for x, y, n in ((1, 16, 14), (-1, 19, 18)): f.part(log_side(x, y+load, n))
+        stride(f, WALK, frame); f.torso(bob)
+        for pts in ([(2, 15+bob), (2, 19+bob)], [(12, 15+bob), (12, 19+bob)]): f.arm(pts, hand=False)
+        f.head(bob)
+    return f.cv
+
+# feeding the fire: drop of the hips, lean, hand (x, y), log (x, y) or None
+FEED = [(0, 0, (11, 19), (8, 18)), (1, -1, (8, 19), (4, 18)), (2, 1, (12, 20), (10, 19)), (3, 4, (16, 22), (15, 21)),
+        (3, 4, (18, 22), None), (2, 2, (14, 19), None), (1, 0, (11, 17), None), (0, 0, (8, 20), None)]
+def feed(name, frame):
+    """Pushing a log into a firebox on the right, played once."""
+    drop, lean, (x, y), log = FEED[frame]; f = Figure(name, 's', 36)
+    f.side_leg((8, 21+drop), -2 if drop else 0, 0, -1 if drop > 2 else 0, True, knee=drop)
+    f.side_leg((8, 21+drop), 3 if drop else 0, knee=drop/2)
+    f.torso(drop, lean); f.head(drop, dx=lean)
+    if log: f.part(log_side(*log, 10))
+    f.arm([(6+lean, 15+drop), ((6+lean+x)//2-1, max(18+drop, y-1)), (x, y)], join=ALL)
+    return f.cv
+
+def flee(name, view, frame):
+    """Running flat out, one hand on the hat, which hops whenever both feet leave the ground."""
+    f = Figure(name, view); bob = RUN['bob'][frame % 4]; hat = 1 if bob < 0 else 0
+    if view == 's':
+        lean = 2; reach = [-5, -3, 0, 4, 5, 3, 0, -4][frame]
+        f.arm([(10, 15+bob), (10-reach//2, 18+bob), (10-reach+(reach < -3), 17+bob if reach < 0 else 19+bob)], far=True)
+        stride(f, RUN, frame); f.torso(bob, lean); f.head(bob, dx=lean, hat=hat)
+        f.arm([(7, 16+bob), (2, 12+bob), (4, 4+bob-hat)])
+        return f.cv
+    stride(f, RUN, frame); f.torso(bob)
+    swing_arm(f, 0, 1 if frame in (2, 3, 4, 5) else -1, bob)
+    f.head(bob, hat=hat)
+    f.arm([(12, 15+bob), (15, 11+bob), (13, 5+bob-hat)])
+    return f.cv
+
+# lookout: direction of the gaze, rise onto the toes, blink
+LOOKOUT = [(-1, 0, False), (-1, 1, False), (0, 0, True), (1, 0, False), (1, 1, False), (0, 0, False)]
+def lookout(name, frame):
+    """Keeping watch: one hand shades the eyes, the other rests on the hip."""
+    look, up, blink = LOOKOUT[frame]; f = Figure(name, 'f')
+    for side in (0, 1): f.front_leg(side, 0, -up)
+    f.torso(-up)
+    f.arm([(12, 15-up), (14, 17-up), (11, 20-up)])
+    f.head(-up, dx=look, look=look, blink=blink)
+    f.arm([(2, 15-up), (0, 12-up), (2+look, 6-up)], flat=True, join=range(9, 17))
+    return f.cv
+
+# motion: (who, views, frames, frames per second, loops, drawing)
+MOTIONS = {
+ 'walk':    ('player', 'fbs', 8, 16, True, walk),
+ 'carry':   ('player', 'fbs', 8, 14, True, carry),
+ 'flee':    ('player', 'fbs', 8, 16, True, flee),
+ 'feed':    ('player', 's', len(FEED), 9, False, lambda name, view, i: feed(name, i)),
+ 'lookout': ('oldtimer', 'f', len(LOOKOUT), 2, True, lambda name, view, i: lookout(name, i)),
+}
+def motions():
+    """Every frame by name, and which frames make up which animation."""
+    frames, animations = {}, {}
+    for motion, (who, views, n, fps, loop, draw) in MOTIONS.items():
+        for v in views:
+            names = [f'{who}_{motion}_{v}{i}' for i in range(n)]
+            frames |= {k: draw(who, v, i) for i, k in enumerate(names)}
+            animations[f'{who}_{motion}_{v}'] = dict(frames=names, fps=fps, loop=loop)
+    return frames, animations
 
 # ---------------------------------------------------------------- props
 def foliage(cv, blobs, pal, seed, bias=0.0):
@@ -569,7 +821,7 @@ def pack(items, width=384):
     for k, (a, b, _, _) in pos.items(): im.paste(items[k].im, (a, b))
     return im, pos
 
-meta = {}
+meta = {}; frames, animations = motions()
 for s in PICK or SEASONS:
     items = {'oak1': oak(s, 3), 'oak2': oak(s, 8), 'spruce1': spruce(s, 2), 'spruce2': spruce(s, 6), 'hut': hut(s), 'still': still(),
              'sacks': sacks(), 'crate': crate(), 'logs': logs(), 'stump': stump(), 'rock': rock(4), 'bush': bush(s, 9), 'hound': hound()}
@@ -580,6 +832,8 @@ for s in PICK or SEASONS:
             for f in range(3): items[f'{n}_{v}{f}'] = char(n, v, f)
     for n in ('oldtimer', 'smith', 'deputy'):
         for f in range(3): items[f'{n}_f{f}'] = char(n, 'f', f)
+    items.update(frames)
     im, pos = pack(items); im.save(f'{OUT}/{s}.png', optimize=True); ground(s).im.save(f'{OUT}/{s}_ground.png', optimize=True); meta = pos
 json.dump(meta, open(f'{OUT}/atlas.json', 'w'))
+json.dump(animations, open(f'{OUT}/animations.json', 'w'))
 

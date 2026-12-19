@@ -20,6 +20,7 @@ npm run test:browser   # builds the game and plays it with a keyboard and as a t
 npm run build          # writes the static site to dist/game
 npm run preview        # serves that build
 npm run art            # redraws src/assets from the map and the generator; needs uv
+npm run art:review     # plays every animation next to the first version; needs uv
 ```
 
 Every push runs all tests. When they pass on `main`, the game is deployed to GitHub Pages.
