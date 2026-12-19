@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Copperhead animation proof</title>
+<meta name="claude:search" content="Review page for the pixel art animations of The Last Jar of Copperhead Cobb. Plays walking, carrying, fleeing, feeding the fire and keeping lookout, each enlarged and at game size, with the current version beside the new one. Has play, pause, step and speed controls. Dark teal page with an autumn forest scene; a sprite animation comparison sheet.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:dark;--plum:#2b1d2a;--ink:#f3ead3;--soft:#b9c2b0;--cu:#e79a4c;--deep:#172827;--field:#93874a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--deep);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+header,section,footer{max-width:1240px;margin:auto;padding:24px max(16px,4vw)}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0 0 8px;font-weight:900}h2{font-size:26px;line-height:1.1;margin:0 0 4px;font-weight:900}h3{font-size:16px;margin:0 0 8px}
+p{margin:0 0 14px;max-width:68ch}section>p{color:var(--soft)}a{color:var(--cu)}
+canvas{display:block;image-rendering:pixelated}
+#stage{position:relative;overflow:hidden;background:var(--field)}#stage canvas{width:100%;height:auto}
+#stage b{position:absolute;left:0;top:0;padding:0 7px;font-size:13px;background:var(--plum);white-space:nowrap}#stage b.new{background:var(--cu);color:var(--plum)}
+nav{position:sticky;top:0;z-index:1;background:var(--plum)}nav>div{max-width:1240px;margin:auto;padding:8px max(16px,4vw);display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-weight:700;min-height:44px;padding:0 14px;border:0;color:var(--ink);background:#33504c;cursor:pointer}
+button[aria-pressed=true]{background:var(--cu);color:var(--plum)}:focus-visible{outline:3px solid #ffd978;outline-offset:2px}
+.modes{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.views{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+figure{margin:0;background:var(--field);display:grid;justify-items:center;align-content:end;gap:10px;padding-top:8px}
+figcaption{justify-self:stretch;background:var(--plum);padding:4px 10px;font-size:14px}figure.new figcaption{background:var(--cu);color:var(--plum);font-weight:700}
+footer{border-top:4px solid var(--cu);margin-top:24px}
+#error{color:#ffb39a}
+</style></head><body>
+<header>
+<h1>Can our generator carry the game?</h1>
+<p>Every motion, current version beside the new one. The small figure under each enlarged one has the size it would have in the game on this screen.</p>
+<div class="modes" id="modes" role="group" aria-label="Motion in the scene"></div>
+<div id="stage"><canvas id="scene" width="320" height="180" role="img" aria-label="The current and the new player character moving around the Still"></canvas><b id="t-old">Current</b><b id="t-new" class="new">New</b></div>
+<p id="error" role="alert"></p>
+</header>
+<nav aria-label="Playback"><div><button id="play"></button><button id="step">Next frame</button><button data-speed="1">Full speed</button><button data-speed="0.5">Half</button><button data-speed="0.2">Slow</button></div></nav>
+<main id="list"></main>
+<footer><h2>Your verdict</h2><p>Is this good enough to build the game on, or do we need PixelLab? Look at the walk first: it is on screen almost all the time. The answer goes into <a href="https://github.com/daniel-rose/last-jar-of-copperhead-cobb/issues/3">ticket #3</a> as a comment.</p></footer>
+<script type="module">
+const $ = id => document.getElementById(id)
+const VIEWS = { s: 'Side', f: 'Towards you', b: 'Away from you' }
+const OLD_WALK = [1, 0, 2, 0]                        // frame order and speed of the prototype
+const oldWalk = v => ({ fps: 7, frames: OLD_WALK.map(i => `player_${v}${i}`) })
+const SECTIONS = [
+  { key: 'walk', title: 'Walk', views: 'sfb', text: 'Eight frames instead of three. Legs pass each other, arms swing against them, the body dips on every step.', old: oldWalk },
+  { key: 'carry', title: 'Carry firewood', views: 'sfb', text: 'An armful held in front, landing a moment after the body. Today the logs float above the hat.', old: v => ({ ...oldWalk(v), logs: 3 }) },
+  { key: 'flee', title: 'Flee', views: 'sfb', text: 'Long strides with both feet off the ground, one hand on a hat that hops along. Today fleeing is the ordinary walk.', old: oldWalk },
+  { key: 'feed', title: 'Feed the fire', views: 's', text: 'Crouch, push the log in, straighten up. It plays once per log. Today the character just stands there.', old: () => ({ fps: 1, frames: ['player_s0'] }) },
+  { key: 'lookout', who: 'oldtimer', title: 'Keep lookout', views: 'f', text: 'A Partner candidate, one hand above the eyes, scans both sides and rises onto tiptoe. Today there is only a standing pose.', old: () => ({ fps: 1, frames: ['oldtimer_f0'] }) }
+]
+const REST = 0.9                                      // pause before a motion that plays once starts again
+const SPEED = { walk: 66, carry: 46, flee: 90 }       // pixels per second; walking and carrying as in the prototype
+const ROUTE = [[190, 176], [350, 176], [350, 218], [190, 218]]; const VIEW = [112, 52]
+const PROPS = [['oak2', 150, 112], ['spruce1', 182, 100], ['spruce2', 300, 102], ['oak1', 340, 118], ['spruce1', 392, 122], ['spruce2', 416, 150], ['logs', 190, 154], ['still', 250, 152], ['bush', 152, 166], ['spruce1', 148, 206], ['oak2', 400, 214], ['stump', 128, 148]]
+
+let atlas, moves, sheet, ground, mode = 'walk', speed = 1, time = 0, walked = 0, last = 0
+let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches
+const cells = []
+
+const frameAt = (a, t) => {
+  const i = Math.floor(t * a.fps)
+  return a.frames[a.loop === false ? Math.min(i % Math.round(a.frames.length + REST * a.fps), a.frames.length - 1) : i % a.frames.length]
+}
+// x, y is where the figure stands; frames stand on the middle of their bottom edge
+function draw (g, name, x, y, { flip = false, logs = 0 } = {}) {
+  const [sx, sy, w, h] = atlas[name]
+  g.save(); g.translate(Math.round(x), Math.round(y)); if (flip) g.scale(-1, 1)
+  g.drawImage(sheet, sx, sy, w, h, -w / 2, -h, w, h); g.restore()
+  for (let i = 0; i < logs; i++) {                    // how the prototype shows carried logs
+    g.fillStyle = '#a67649'; g.fillRect(Math.round(x) - 7, Math.round(y) - 32 - i * 3, 14, 2)
+    g.fillStyle = '#5c3c2e'; g.fillRect(Math.round(x) - 7, Math.round(y) - 30 - i * 3, 14, 1)
+  }
+}
+const shadow = (g, x, y, w) => { g.fillStyle = 'rgba(30,22,48,.26)'; g.beginPath(); g.ellipse(x, y, w / 2, 2.5, 0, 0, 7); g.fill() }
+
+function along (d) {                                  // position and direction after d pixels of the route
+  const legs = ROUTE.map((a, i) => { const b = ROUTE[(i + 1) % ROUTE.length]; return [a, b, Math.hypot(b[0] - a[0], b[1] - a[1])] })
+  d %= legs.reduce((n, l) => n + l[2], 0)
+  for (const [a, b, n] of legs) {
+    if (d < n) return { x: a[0] + (b[0] - a[0]) * d / n, y: a[1] + (b[1] - a[1]) * d / n, v: a[1] === b[1] ? 's' : b[1] > a[1] ? 'f' : 'b', flip: b[0] < a[0] }
+    d -= n
+  }
+}
+function scene () {
+  const g = $('scene').getContext('2d'); const part = SECTIONS.find(s => s.key === mode); const list = PROPS.map(([name, x, y]) => ({ name, x, y, w: atlas[name][2] * 0.72 }))
+  const people = [along(walked), along(walked + 202)].map((p, i) => ({ ...p, w: 14, ...(i ? { name: frameAt(moves[`player_${mode}_${p.v}`] || moves.player_feed_s, time) } : { name: frameAt(part.old(p.v), time), logs: part.old(p.v).logs }) }))
+  if (mode === 'feed') { Object.assign(people[0], { x: 262, y: 176, name: 'player_b0', flip: false }); Object.assign(people[1], { x: 207, y: 157, flip: false }) }
+  list.push(...people, { name: frameAt(moves.oldtimer_lookout_f, time), x: 318, y: 160, w: 14 })
+  g.setTransform(1, 0, 0, 1, -VIEW[0], -VIEW[1]); g.drawImage(ground, 0, 0)
+  for (const p of list) shadow(g, p.x, p.y - 1, p.w)
+  for (const p of list.sort((a, b) => a.y - b.y)) {
+    draw(g, p.name, p.x, p.y, p)
+    if (p.name === 'still') for (let i = -5; i < 6; i++) { const h = Math.max(1, Math.round(6 - Math.abs(i) * 0.7 + Math.sin(time * 11 + i * 2.1) * 1.6)); g.fillStyle = '#c4502c'; g.fillRect(225 + i, 148 - h, 1, h); g.fillStyle = '#ffc65c'; g.fillRect(225 + i, 148 - Math.ceil(h / 2), 1, Math.ceil(h / 2)) }
+  }
+  const k = $('scene').clientWidth / 320
+  ;['t-old', 't-new'].forEach((id, i) => { const p = people[i]; $(id).style.transform = `translate(${(p.x - VIEW[0]) * k}px,${(p.y - VIEW[1] - (p.logs ? 44 : 32)) * k}px) translate(-50%,-100%)` })
+}
+
+// the prototype fills the screen with at least 320 x 180 pixels; this is the same factor
+const gameScale = () => Math.min(Math.max(screen.width, screen.height) / 320, Math.min(screen.width, screen.height) / 180)
+function build () {
+  for (const s of SECTIONS) {
+    const el = document.createElement('section'); el.innerHTML = `<h2>${s.title}</h2><p>${s.text}</p><div class="views"></div>`
+    for (const v of s.views) {
+      const box = document.createElement('div'); box.innerHTML = `${s.views.length > 1 ? `<h3>${VIEWS[v]}</h3>` : ''}<div class="pair"></div>`
+      for (const kind of ['Current', 'New']) {
+        const anim = kind === 'New' ? moves[`${s.who || 'player'}_${s.key}_${v}`] : s.old(v); const w = s.key === 'feed' ? 38 : 26
+        const fig = document.createElement('figure'); fig.className = kind.toLowerCase()
+        for (const big of [true, false]) { const c = document.createElement('canvas'); c.width = w; c.height = 42; c.setAttribute('role', 'img'); c.setAttribute('aria-label', `${s.title}, ${VIEWS[v]}, ${kind}, ${big ? 'enlarged' : 'game size'}`); fig.append(c); cells.push({ c, big, anim, w }) }
+        fig.insertAdjacentHTML('beforeend', `<figcaption>${kind}</figcaption>`); box.lastElementChild.append(fig)
+      }
+      el.lastElementChild.append(box)
+    }
+    $('list').append(el)
+  }
+}
+function size () {                                    // whole device pixels, so every pixel comes out square
+  const dpr = devicePixelRatio || 1; const fit = (want) => Math.max(1, Math.floor(want * dpr)) / dpr
+  for (const { c, big, w } of cells) { const k = fit(big ? Math.min(9, c.parentElement.clientWidth / w) : gameScale()); c.style.width = Math.min(w * k, c.parentElement.clientWidth) + 'px' }
+  $('stage').style.maxWidth = Math.max(320, fit(gameScale()) * 320) + 'px'
+}
+function paint () {
+  scene()
+  for (const { c, anim, w } of cells) { const g = c.getContext('2d'); g.clearRect(0, 0, w, 42); shadow(g, w / 2, 38, 14); draw(g, frameAt(anim, time), w / 2, 39, anim) }
+}
+function advance (dt) { time += dt; walked += dt * (SPEED[mode] || 0) }
+function loop (now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; if (playing) { advance(dt * speed); paint() } requestAnimationFrame(loop) }
+function controls () {
+  $('play').textContent = playing ? 'Pause' : 'Play'
+  for (const b of document.querySelectorAll('[data-speed]')) b.setAttribute('aria-pressed', +b.dataset.speed === speed)
+  for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.mode === mode)
+}
+const load = src => new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = () => reject(new Error(src)); i.src = src })
+const json = async src => { const r = await fetch(src); if (!r.ok) throw new Error(src); return r.json() }
+try {
+  [atlas, moves, sheet, ground] = await Promise.all([json('assets/atlas.json'), json('assets/animations.json'), load('assets/autumn.png'), load('assets/autumn_ground.png')])
+  $('modes').innerHTML = SECTIONS.filter(s => s.key !== 'lookout').map(s => `<button data-mode="${s.key}">${s.title}</button>`).join('')
+  build(); size(); controls(); paint(); requestAnimationFrame(loop)
+  addEventListener('resize', () => { size(); paint() })
+  $('modes').onclick = e => { if (e.target.dataset.mode) { mode = e.target.dataset.mode; time = 0; controls(); paint() } }
+  document.querySelector('nav').onclick = e => {
+    const b = e.target
+    if (b.id === 'play') playing = !playing
+    else if (b.id === 'step') { playing = false; advance(1 / 14); paint() } else if (b.dataset.speed) { speed = +b.dataset.speed; playing = true }
+    controls()
+  }
+} catch (e) { $('error').textContent = `Could not load ${e.message}. Run "npm run art:review" to generate the art first.` }
+</script></body></html>

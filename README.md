@@ -13,6 +13,14 @@ npm run prototype
 
 Open the printed address. To play on a phone, use the network address in the same Wi-Fi.
 
+## Review the animations
+
+```sh
+npm run art:review
+```
+
+Draws the art afresh and opens a page that plays every motion next to the current version. Needs [uv](https://docs.astral.sh/uv/).
+
 ## Documentation
 
 - [Game design](docs/design.md)
