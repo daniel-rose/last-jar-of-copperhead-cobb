@@ -1,7 +1,9 @@
 import { defineConfig } from 'vitest/config'
+import { offline } from './src/offline/build'
 
 export default defineConfig({
   base: './', // GitHub Pages serves the game from a subfolder
+  plugins: [offline()],
   build: {
     outDir: 'dist/game', // the prototype builds into dist/still-run
     target: 'es2022',
