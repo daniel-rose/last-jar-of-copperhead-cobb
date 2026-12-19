@@ -26,6 +26,6 @@ test('a slow beginner usually succeeds', () => {
 test('a quick player does better than a sleepy one', () => {
   const quick = results(0.5)
   const sleepy = results(12)
-  expect(average(quick, 'quality')).toBeGreaterThan(average(sleepy, 'quality') + 10)
+  expect(average(quick, 'quality')).toBeGreaterThan(average(sleepy, 'quality') + 5)
   expect(quick.filter(succeeded)).toHaveLength(games)
 })

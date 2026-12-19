@@ -29,11 +29,11 @@ export interface GameState {
   readonly woodRegrows: readonly number[]
   readonly run: Run
   /** The Moonshine the player owns, one entry per Run. */
-  readonly stock: readonly Batch[]
+  readonly stock: readonly Bottled[]
 }
 
-/** Jars of Moonshine of the same quality, from 0 to 100. */
-export interface Batch {
+/** The jars filled from one Run, and their quality from 0 to 100. */
+export interface Bottled {
   readonly jars: number
   readonly quality: number
 }
@@ -74,14 +74,15 @@ export type Action =
   | { readonly type: 'bottle', readonly water: number }
 
 /** What the player is offered: an action, or advice on where to go. */
-export type Suggestion = Exclude<Action, { type: 'bottle' }> | { readonly type: 'goToStill' | 'fetchWood' }
+export type Suggestion = Exclude<Action, { type: 'bottle' }> | Advice
+export interface Advice { readonly type: 'goToStill' | 'fetchWood' }
 
 export type Find = 'nothing' | 'boot' | 'hat' | 'squirrel'
 
 /** Something that happened, for the presentation to turn into text, sound and animation. */
 export type GameEvent =
   | { readonly type: 'rummaged', readonly found: Find }
-  | { readonly type: 'bottled' } & Batch
+  | { readonly type: 'bottled' } & Bottled
   | { readonly type: 'lit' | 'fed' | 'damped' | 'poured' | 'stopped' | 'potEmpty' | 'foreshotsThrough' | 'tailsBegun' | 'woodPicked' | 'woodStacked' }
 
 /** What every change returns: the new state and what happened on the way there. */

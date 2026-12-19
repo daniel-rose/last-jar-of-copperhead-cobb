@@ -16,7 +16,8 @@ export class Hud {
     zone.style.width = `${heatZone[1] - heatZone[0]}%`
   }
 
-  show ({ run, pile, carry, stock }: GameState): void {
+  show (state: GameState): void {
+    const { run, pile, carry } = state
     element('heat').style.left = percent(run.temperature / 100)
     element('smoke').style.width = percent(run.smoke)
     setText(element('logs'), carry ? `${pile} + ${carry}` : `${pile}`)
@@ -32,8 +33,7 @@ export class Hud {
       ;(part.firstElementChild as HTMLElement).style.width = percent(left)
     }
 
-    const bottled = stock.reduce((sum, batch) => sum + batch.jars, 0)
-    setText(element('jars'), `${run.phase === 'spent' ? bottled : filledJars(run)}`)
+    setText(element('jars'), `${filledJars(state)}`)
     element('tainted').hidden = run.phase !== 'burning' || run.jar.foreshots === 0
   }
 }

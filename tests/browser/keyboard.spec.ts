@@ -35,7 +35,7 @@ async function walkTo (page: Page, x: number, y: number): Promise<void> {
 
 /** From beside the Still to one of the two wood spots south of it, and back. */
 async function fetchLog (page: Page, spot: number): Promise<void> {
-  await walkTo(page, spot, 222)
+  await walkTo(page, spot, 232)
   await walkTo(page, 230, 196)
 }
 

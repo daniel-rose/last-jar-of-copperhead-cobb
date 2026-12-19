@@ -35,10 +35,15 @@ export function nearStill ({ area, player }: GameState): boolean {
   return Math.abs(player.x - x - reach.x) < reach.halfWidth && Math.abs(player.y - y - reach.y) < reach.halfHeight
 }
 
-/** The jars filled so far, before any water is added. */
-export function filledJars ({ jar }: Run): number {
-  // The nudge keeps a jar which is full but for rounding errors.
-  return Math.floor((jar.foreshots + jar.good + jar.tails) * tuning.jars + 0.02)
+/** The share of the Mash that is in the jars. */
+export const collected = ({ jar }: Run): number => jar.foreshots + jar.good + jar.tails
+
+/** Whole jars filled by this much, as a share of the Mash. The nudge keeps a jar full but for rounding errors. */
+export const jarsFrom = (share: number): number => Math.floor(share * tuning.jars + 0.02)
+
+/** The jars to be seen beside the Still: those filling up, or once bottled those the player owns. */
+export function filledJars ({ run, stock }: GameState): number {
+  return run.phase === 'spent' ? stock.reduce((sum, { jars }) => sum + jars, 0) : jarsFrom(collected(run))
 }
 
 /** Which part of the Mash is running at this progress. */
@@ -47,7 +52,7 @@ function stageAt ({ cuts }: Run, progress: number): Stage {
 }
 
 /** The temperature a fire with this much fuel heads for. */
-const heading = (fuel: number): number => tuning.fireHeat.base + fuel * tuning.fireHeat.perFuel
+const fireTemperature = (fuel: number): number => tuning.fireHeat.base + fuel * tuning.fireHeat.perFuel
 
 const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(high, value))
 
@@ -96,9 +101,9 @@ export function burn (run: Run, seconds: number): { run: Run, events: GameEvent[
   if (run.phase !== 'burning') return { run, events: [] }
   const fuel = Math.max(0, run.fuel - seconds * (tuning.burnDown.base + run.fuel * tuning.burnDown.perFuel))
   const freshSmoke = Math.max(0, run.freshSmoke - seconds * tuning.freshSmokeFades)
-  const fireSmoke = fuel < 2 ? 0 : clamp((fuel - tuning.smokeAbove) / tuning.smokeSpan, tuning.faintSmoke, 1) + freshSmoke
+  const fireSmoke = fuel < tuning.smokelessBelow ? 0 : clamp((fuel - tuning.smokeAbove) / tuning.smokeSpan, tuning.faintSmoke, 1) + freshSmoke
   const smoke = run.smoke + (clamp(fireSmoke, 0, 1) - run.smoke) * seconds * tuning.smokeFollows
-  const temperature = run.temperature + (heading(fuel) - run.temperature) * seconds * tuning.heatFollows
+  const temperature = run.temperature + (fireTemperature(fuel) - run.temperature) * seconds * tuning.heatFollows
   const burnt = { ...run, fuel, freshSmoke, smoke, temperature }
   if (temperature <= tuning.runsAbove) return { run: burnt, events: [] }
 
@@ -118,7 +123,7 @@ export function burn (run: Run, seconds: number): { run: Run, events: GameEvent[
       jar: { ...run.jar, [stage]: run.jar[stage] + progress - run.progress },
       steadySeconds: run.steadySeconds + (temperature >= low && temperature <= high ? seconds : 0),
       flowingSeconds: run.flowingSeconds + seconds,
-      scorch: run.scorch + seconds * Math.max(0, temperature - high) / 100
+      scorch: run.scorch + seconds * Math.max(0, temperature - high) * tuning.scorchPerDegree
     }
   }
 }
@@ -130,7 +135,7 @@ export function tend (state: GameState): 'pour' | 'stop' | 'damp' | 'feed' | 'fe
   if (stage !== 'foreshots' && run.jar.foreshots > 0) return 'pour'
   if (stage === 'tails') return 'stop'
   const [, high] = tuning.zone
-  if (heading(run.fuel) > high + tuning.dampAbove && run.temperature > high - tuning.dampWithin) return 'damp'
-  if (heading(run.fuel) < tuning.feedBelow) return state.pile > 0 ? 'feed' : 'fetchWood'
+  if (fireTemperature(run.fuel) > high + tuning.dampAbove && run.temperature > high - tuning.dampWithin) return 'damp'
+  if (fireTemperature(run.fuel) < tuning.feedBelow) return state.pile > 0 ? 'feed' : 'fetchWood'
   return null
 }

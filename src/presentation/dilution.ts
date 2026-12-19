@@ -36,10 +36,10 @@ export class Dilution {
   }
 
   #preview (): void {
-    const batch = previewBottling(this.#session.state, this.#water)
-    if (!batch) return
+    const bottled = previewBottling(this.#session.state, this.#water)
+    if (!bottled) return
     element('water-share').textContent = `${this.#slider.value} %`
-    element('preview-jars').textContent = `${batch.jars}`
-    element('preview-quality').textContent = `${batch.quality}`
+    element('preview-jars').textContent = `${bottled.jars}`
+    element('preview-quality').textContent = `${bottled.quality}`
   }
 }

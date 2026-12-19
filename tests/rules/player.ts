@@ -30,9 +30,8 @@ export function towards (state: GameState, [x, y]: readonly [number, number]): M
   return length > 4 ? { x: dx / length, y: dy / length } : still
 }
 
-/** Where to go next: to the woods when logs run low, otherwise back to the Still. */
-function errand (state: GameState): readonly [number, number] {
-  if (state.pile + state.carry >= 3 || state.carry >= 3) return home
+/** The nearest wood spot with a log on it, or home when there is none. */
+function woodSpot (state: GameState): readonly [number, number] {
   const distance = ([x, y]: readonly [number, number]): number => Math.hypot(x - state.player.x, y - state.player.y)
   // The first four wood spots lie around the Still, with nothing in the way.
   const there = maps.woods.wood.slice(0, 4).filter((_, i) => state.woodRegrows[i] === 0)
@@ -41,7 +40,8 @@ function errand (state: GameState): readonly [number, number] {
 
 /**
  * A simulated player who looks at the screen every `react` seconds, more or less, and then does what the
- * big button says, unless told to `choose` otherwise. Between two looks they walk on. Stops when `done`, or when the Run is over.
+ * big button says, unless told to `choose` otherwise. Told to fetch wood, they go until they carry two logs.
+ * Between two looks they walk on. Stops when `done`, or when the Run is over.
  */
 export function play (
   state: GameState,
@@ -56,6 +56,7 @@ export function play (
   }
   let goal: readonly [number, number] = home
   let look = 0
+  let fetching = false
   // Varies the reaction time from look to look without unseeded chance.
   let glance = 1 + state.random % 1000
   for (let time = 0; time < 600 && !done(state) && state.run.phase !== 'diluting'; time += 0.1) {
@@ -64,7 +65,8 @@ export function play (
       look = react * (0.6 + (glance % 800) / 1000)
       const todo = choose(state)
       if (todo) take(act(state, todo))
-      goal = errand(state)
+      fetching = todo?.type === 'fetchWood' || (fetching && state.carry < 2)
+      goal = fetching ? woodSpot(state) : home
     }
     take(advance(state, towards(state, goal), 0.1))
   }

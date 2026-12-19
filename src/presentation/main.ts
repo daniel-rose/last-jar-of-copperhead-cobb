@@ -1,5 +1,5 @@
 import Phaser from 'phaser'
-import type { GameEvent, GameState } from '../rules'
+import { isAdvice, type GameEvent, type GameState } from '../rules'
 import { pickLanguage, translate, type TextKey } from '../text'
 import { Dilution } from './dilution'
 import { Hud } from './hud'
@@ -86,7 +86,7 @@ function showAction (): void {
   const todo = session.todo
   const label = text(todo ? `action.${todo.type}` : 'action.none')
   if (actionButton.textContent !== label) actionButton.textContent = label
-  actionButton.disabled = !todo || todo.type === 'goToStill' || todo.type === 'fetchWood' // only advice
+  actionButton.disabled = !todo || isAdvice(todo)
 }
 onPress(actionButton, () => session.doSuggested())
 

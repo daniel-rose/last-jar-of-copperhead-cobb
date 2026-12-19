@@ -46,6 +46,8 @@ export const tuning = {
   /** A fire of more than this fuel smokes, fully at this much above it. Small fires smoke a little. */
   smokeAbove: 48,
   smokeSpan: 60,
+  /** With less fuel than this the fire is out and does not smoke. */
+  smokelessBelow: 2,
   faintSmoke: 0.06,
   smokeFollows: 1.5,
 
@@ -58,6 +60,8 @@ export const tuning = {
   /** How fast it runs below and above the zone, compared to inside it. */
   runsWhenCool: 0.55,
   runsWhenHot: 1.35,
+  /** Scorching gathered every second, per degree above the zone. */
+  scorchPerDegree: 0.01,
 
   /** Where the Foreshots end and the tails begin, and by how much that varies from Run to Run. */
   foreshotsEnd: 0.14,

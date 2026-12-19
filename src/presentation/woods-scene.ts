@@ -111,7 +111,8 @@ export class WoodsScene extends Phaser.Scene {
     this.#playerShadow.setPosition(x, y - 1)
   }
 
-  #showStill ({ area, run, pile, woodRegrows, stock }: GameState, passed: number): void {
+  #showStill (state: GameState, passed: number): void {
+    const { area, run, pile, woodRegrows } = state
     const [stillX, stillY] = maps[area].still
     this.#logPile.setVisible(pile > 0)
     this.#woodSpots.forEach((spot, i) => spot.setVisible(woodRegrows[i] === 0))
@@ -145,7 +146,7 @@ export class WoodsScene extends Phaser.Scene {
     }
 
     // Jars stand in rows of six on a plank beside the spout; more rows pile up behind.
-    const count = run.phase === 'spent' ? stock.reduce((sum, batch) => sum + batch.jars, 0) : filledJars(run)
+    const count = filledJars(state)
     const [left, bottom] = [stillX + spout.x, stillY + spout.y]
     const jars = this.#jars.clear()
     const tainted = burning && run.jar.foreshots > 0

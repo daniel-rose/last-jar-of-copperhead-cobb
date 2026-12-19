@@ -1,17 +1,14 @@
-import type { Batch, GameState, Outcome, Run } from './state'
+import type { Bottled, GameState, Outcome, Run } from './state'
+import { collected, jarsFrom } from './run'
 import { tuning } from './tuning'
 
 /** What the finished Run would fill into jars with this much water, or null when there is no finished Run. */
-export function previewBottling ({ run }: GameState, water: number): Batch | null {
+export function previewBottling ({ run }: GameState, water: number): Bottled | null {
   if (run.phase !== 'diluting') return null
   const added = Math.max(0, Math.min(1, water))
-  // The nudge keeps a jar which is full but for rounding errors.
-  const jars = Math.floor(collected(run) * tuning.jars * (1 + added) + 0.02)
+  const jars = jarsFrom(collected(run) * (1 + added))
   return { jars, quality: jars && quality(run, added) }
 }
-
-/** The share of the Mash that is in the jars. */
-const collected = ({ jar }: Run): number => jar.foreshots + jar.good + jar.tails
 
 function quality (run: Run, water: number): number {
   const { base, steady, foreshots, tails, scorch, water: wrongWater } = tuning.quality
@@ -24,8 +21,8 @@ function quality (run: Run, water: number): number {
 }
 
 export function bottle (state: GameState, water: number): Outcome {
-  const batch = previewBottling(state, water)
-  if (!batch) return { state, events: [] }
-  const stock = batch.jars ? [...state.stock, batch] : state.stock
-  return { state: { ...state, stock, run: { ...state.run, phase: 'spent' } }, events: [{ type: 'bottled', ...batch }] }
+  const bottled = previewBottling(state, water)
+  if (!bottled) return { state, events: [] }
+  const stock = bottled.jars ? [...state.stock, bottled] : state.stock
+  return { state: { ...state, stock, run: { ...state.run, phase: 'spent' } }, events: [{ type: 'bottled', ...bottled }] }
 }

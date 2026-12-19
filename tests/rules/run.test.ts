@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { maps } from '../../src/maps'
 import { act, advance, newGame, suggest, type GameEvent, type GameState, type Suggestion } from '../../src/rules'
 import { offers, play, still, waitFor, type Played } from './player'
 
@@ -63,14 +64,10 @@ test('the beginning of the tails is announced, and the Run is to be stopped', ()
 test('a Run left alone after the tails begin runs the pot empty and ends by itself', () => {
   const { state, events } = atTails()
   expect(events).not.toContainEqual({ type: 'potEmpty' })
-  let dry = state
-  const rest: GameEvent[] = []
-  for (let i = 0; i < 2000 && dry.run.phase === 'burning'; i++) {
-    if (dry.run.temperature < 60) dry = act(dry, { type: 'feed' }).state
-    const later = advance(dry, still, 0.2)
-    dry = later.state
-    rest.push(...later.events)
-  }
+  // Keeps the fire going, and never stops the Run.
+  const keepBurning = (now: GameState): Suggestion | null =>
+    now.run.temperature < 60 ? { type: now.pile > 0 ? 'feed' : 'fetchWood' } : null
+  const { state: dry, events: rest } = play(state, 0.3, now => now.run.phase !== 'burning', keepBurning)
   expect(rest).toContainEqual({ type: 'potEmpty' })
   expect(dry.run).toMatchObject({ phase: 'diluting', progress: 1 })
 })
@@ -98,7 +95,7 @@ test('nothing can be done at the Still from afar', () => {
 test('logs are picked up in the forest, three at most, and stacked at the Still', () => {
   // The first wood spot lies south-west of the start, just out of reach of the Still.
   const start = newGame({ seed: 1 })
-  const [x, y] = [196, 222]
+  const [x, y] = [196, 232]
   let state = start
   const events: GameEvent[] = []
   const walk = (movement: { x: number, y: number }, seconds: number): void => {
@@ -110,7 +107,7 @@ test('logs are picked up in the forest, three at most, and stacked at the Still'
   walk({ x: (x - state.player.x) / length, y: (y - state.player.y) / length }, length / 66)
   expect(events).toEqual([{ type: 'woodPicked' }])
   expect(state.carry).toBe(1)
-  walk({ x: 0, y: -1 }, 0.5)
+  walk({ x: 0, y: -1 }, 0.6)
   expect(events).toEqual([{ type: 'woodPicked' }, { type: 'woodStacked' }])
   expect(state).toMatchObject({ pile: start.pile + 1, carry: 0 })
 })
@@ -119,7 +116,7 @@ test('arms hold no more than three logs', () => {
   // Visits the four wood spots on the western side, all too far from the Still to stack anything.
   let state = newGame({ seed: 1 })
   let most = 0
-  for (const [x, y] of [[196, 222], [112, 214], [168, 200], [150, 120]] as const) {
+  for (const [x, y] of [[196, 232], [112, 214], [140, 200], [150, 120]] as const) {
     for (let i = 0; i < 100; i++) {
       const dx = x - state.player.x
       const dy = y - state.player.y
@@ -130,4 +127,17 @@ test('arms hold no more than three logs', () => {
     }
   }
   expect(most).toBe(3)
+})
+
+test('wood has to be fetched: no log can be picked up from where the Still is worked', () => {
+  const start = newGame({ seed: 1 })
+  for (const [x, y] of maps.woods.wood) {
+    for (let dx = -11; dx <= 11; dx++) {
+      for (let dy = -11; dy <= 11; dy++) {
+        const there = { ...start, player: { ...start.player, x: x + dx, y: y + dy } }
+        const types = advance(there, still, 0.01).events.map(event => event.type)
+        expect(types, `at ${x + dx}, ${y + dy}`).not.toContain('woodStacked')
+      }
+    }
+  }
 })
