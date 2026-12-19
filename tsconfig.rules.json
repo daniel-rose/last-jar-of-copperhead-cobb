@@ -1,0 +1,6 @@
+{
+  // The rules layer on its own: without DOM or Node types, any use of the browser fails to compile.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "lib": ["ES2023"], "types": [] },
+  "include": ["src/rules", "src/maps"]
+}

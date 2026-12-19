@@ -2,6 +2,22 @@
 
 Browser game. Design: `docs/design.md`. Everything in this repository and its issues is written in English; talk to the maintainer in German.
 
+## Commands
+
+- `npm run dev`: run the game
+- `npm run typecheck && npm test`: types, rules, text files and layer separation; run often
+- `npm run test:browser`: build and play it in a browser; run before committing
+- `npm run build`: static site in `dist/game`
+- `npm run art`: redraw `src/assets` after changing a map or `tools/art/generate.py`; never edit those images by hand
+
+## Structure
+
+- `src/rules` holds all state and rules and knows nothing about Phaser, the browser, the wall clock or language. Its only interface is `src/rules/index.ts`; rules tests go through it. State is plain data, chance comes only from `random` in the state, and what happened is returned as events.
+- `src/presentation` draws the state and collects input. It never changes state itself.
+- All visible text lives in `src/text/en.json` and `src/text/de.json`, with identical keys.
+- Tuning numbers live in `src/rules/tuning.ts`.
+- `prototype/` is throwaway code: reference only, do not extend or import it.
+
 ## Agent skills
 
 ### Issue tracker

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>The Last Jar of Copperhead Cobb</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#172827">
+  <link rel="icon" href="data:,">
+  <script type="module" src="/src/presentation/main.ts"></script>
+</head>
+<body>
+  <!-- Visible text comes from src/text: data-text fills an element, data-label names it for screen readers. -->
+  <div id="world"></div>
+  <div id="controls">
+    <button id="pause" data-text="pause.button"></button>
+    <p id="message" role="status"></p>
+    <div id="stick" role="img" data-label="stick"><i></i></div>
+    <button id="action" disabled></button>
+  </div>
+  <section id="paused" class="sheet" hidden>
+    <div>
+      <h1 data-text="pause.title"></h1>
+      <p data-text="pause.text"></p>
+      <button id="resume" data-text="pause.resume"></button>
+    </div>
+  </section>
+  <section id="rotate" class="sheet" hidden>
+    <div><p data-text="rotate"></p></div>
+  </section>
+</body>
+</html>
