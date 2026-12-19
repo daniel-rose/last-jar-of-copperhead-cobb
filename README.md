@@ -29,7 +29,7 @@ Every push runs all tests. When they pass on `main`, the game is deployed to Git
 
 ## How it is built
 
-- `src/rules`: the whole game state and every rule, without Phaser or the browser. Use it only through `src/rules/index.ts`: `newGame`, `act`, `advance` and `suggest`, plus `places`, `route`, `areaAt` and `wayHome` for the map.
+- `src/rules`: the whole game state and every rule, without Phaser or the browser. Use it only through `src/rules/index.ts`: `newGame`, `act`, `advance` and `suggest`, plus `calendar` for the time and `places`, `route`, `areaAt` and `wayHome` for the map.
 - `src/presentation`: draws the state with Phaser, with HTML controls on top, and passes input to the rules.
 - `src/maps`: map data for both layers and for the art generator. The maps are Tiled files (`.json`): open them in [Tiled](https://www.mapeditor.org) to move trees, buildings, trails and marked places, then run `npm run art`.
 - `src/offline`: the service worker, which keeps a copy of the whole game, and the build step that lists the files for it.

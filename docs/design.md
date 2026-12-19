@@ -20,6 +20,8 @@ Decisions agreed for **The Last Jar of Copperhead Cobb**. Terms are defined in [
 ## World
 
 - Running clock, one day takes 12–15 minutes; menus and dialogs pause it. At night people see less, but firelight shows further.
+- A day takes 13 minutes. A new game begins on the first day of spring at 8:00. It gets light from 5:00 to 7:00 and dark from 19:00 to 21:00.
+- The player can rest anywhere until 6:00, 12:00, 18:00 or 22:00.
 - Four seasons of 7 days each.
   - Winter: Mash ferments very slowly and needs heating, tracks in the snow give you away, prices rise.
   - Spring: rain washes tracks away, creeks run high.

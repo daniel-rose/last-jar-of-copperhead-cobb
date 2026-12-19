@@ -1,5 +1,13 @@
 /** All tuning numbers. Distances are map pixels, times are seconds. */
 export const tuning = {
+  /** How long a day and a night together take to play. */
+  daySeconds: 13 * 60,
+  daysPerSeason: 7,
+  /** When a new game begins, on the first day of spring. */
+  startHour: 8,
+  /** Hours between which it gets light, and dark. */
+  dawn: [5, 7],
+  dusk: [19, 21],
   walkSpeed: 66,
   /** How close to a bush the character can reach into it. */
   bushReach: 14,

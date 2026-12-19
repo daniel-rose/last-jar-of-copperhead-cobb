@@ -17,6 +17,8 @@ export interface Player {
 export interface GameState {
   /** Where chance stands. It starts as the seed and moves on with every draw. */
   readonly random: number
+  /** Seconds of play time since midnight before the first day of the first spring. */
+  readonly time: number
   readonly map: MapName
   readonly player: Player
   /** The bush searched last, by its index on the map. It has nothing more to give for now. */
@@ -25,8 +27,14 @@ export interface GameState {
   readonly sign: string | null
 }
 
+/** An action worth offering on the big button. */
+export type Suggestion = Extract<Action, { type: 'rummage' }>
+
 /** Something the player decides to do. */
-export interface Action { readonly type: 'rummage' }
+export type Action =
+  | { readonly type: 'rummage' }
+  /** Pass the time until the clock next shows this hour, 0 to 23. */
+  | { readonly type: 'rest', readonly until: number }
 
 export type Find = 'nothing' | 'boot' | 'hat' | 'squirrel'
 
@@ -34,6 +42,7 @@ export type Find = 'nothing' | 'boot' | 'hat' | 'squirrel'
 export type GameEvent =
   | { readonly type: 'rummaged', readonly found: Find }
   | { readonly type: 'sign', readonly sign: string }
+  | { readonly type: 'rested', readonly until: number }
 
 /** What every change returns: the new state and what happened on the way there. */
 export interface Outcome {

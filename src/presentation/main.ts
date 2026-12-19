@@ -1,5 +1,5 @@
 import Phaser from 'phaser'
-import type { GameState } from '../rules'
+import { calendar, type GameEvent, type GameState } from '../rules'
 import { pickLanguage, translate, type TextKey } from '../text'
 import { MovementInput } from './movement'
 import { Session } from './session'
@@ -37,6 +37,14 @@ function ageMessage (seconds: number): void {
   if (messageSeconds <= 0) message.textContent = ''
 }
 
+function describe (event: GameEvent): TextKey {
+  switch (event.type) {
+    case 'rummaged': return `rummaged.${event.found}`
+    case 'sign': return `sign.${event.sign}` as TextKey // tests/text.test.ts checks that every sign has one
+    case 'rested': return 'rested'
+  }
+}
+
 // ---- buttons
 
 /** Reacts as soon as a finger lands; a click would not come while another finger holds the stick. */
@@ -50,10 +58,7 @@ function onPress (button: HTMLElement, action: () => void): void {
 
 // ---- the game
 
-const session = new Session(crypto.getRandomValues(new Uint32Array(1))[0]!, event => {
-  if (event.type === 'sign') say(`sign.${event.sign}` as TextKey, 5) // tests/text.test.ts checks that every sign has one
-  else say(`rummaged.${event.found}`, 4)
-})
+const session = new Session(crypto.getRandomValues(new Uint32Array(1))[0]!, event => say(describe(event), event.type === 'sign' ? 5 : 4))
 const movement = new MovementInput(element('stick'))
 window.readGame = () => structuredClone(session.state)
 
@@ -79,6 +84,21 @@ function showAction (): void {
 }
 onPress(actionButton, () => session.doSuggested())
 
+// ---- the clock
+
+const time = element('time')
+const date = element('date')
+const clock = element('clock')
+function showClock (): void {
+  const now = calendar(session.state)
+  // Ten-minute steps: the last digit would only flicker.
+  const hour = `${String(now.hour).padStart(2, '0')}:${String(now.minute - now.minute % 10).padStart(2, '0')}`
+  const day = text('clock.date').replace('{season}', text(`season.${now.season}`)).replace('{day}', String(now.day))
+  if (time.textContent !== hour) time.textContent = hour
+  if (date.textContent !== day) date.textContent = day
+  clock.classList.toggle('dark', now.darkness >= 0.5)
+}
+
 // ---- where the player is, and the way back
 
 const areaName = element('area')
@@ -95,28 +115,42 @@ function showPlace (): void {
 game.events.on(Phaser.Core.Events.POST_STEP, (_time: number, milliseconds: number) => {
   showAction()
   showPlace()
+  showClock()
   ageMessage(milliseconds / 1000)
 })
 
-// ---- pausing
+// ---- menus, which stop the clock
 
-const pauseSheet = element('paused')
-function setPaused (paused: boolean): void {
-  session.paused = paused
-  pauseSheet.hidden = !paused
+const sheets = { paused: element('paused'), resting: element('resting') }
+type Menu = keyof typeof sheets
+let menu: Menu | null = null
+/** Opens one menu, or closes whichever is open. */
+function openMenu (next: Menu | null): void {
+  menu = next
+  session.paused = next !== null
+  for (const [name, sheet] of Object.entries(sheets)) sheet.hidden = name !== next
   movement.release()
-  if (paused) element('resume').focus()
+  if (next) sheets[next].querySelector('button')!.focus()
   else (document.activeElement as HTMLElement | null)?.blur()
 }
-onPress(element('pause'), () => setPaused(true))
-element('resume').addEventListener('click', () => setPaused(false))
-addEventListener('blur', () => setPaused(true))
-document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true) })
+onPress(element('pause'), () => openMenu('paused'))
+onPress(element('rest'), () => openMenu('resting'))
+element('resume').addEventListener('click', () => openMenu(null))
+element('stay-up').addEventListener('click', () => openMenu(null))
+for (const button of sheets.resting.querySelectorAll<HTMLElement>('[data-until]')) {
+  button.addEventListener('click', () => {
+    openMenu(null)
+    session.do({ type: 'rest', until: Number(button.dataset.until) })
+  })
+}
+addEventListener('blur', () => openMenu('paused'))
+document.addEventListener('visibilitychange', () => { if (document.hidden) openMenu('paused') })
 
 addEventListener('keydown', event => {
   if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
-  if (event.code === 'KeyP' || event.code === 'Escape') setPaused(!session.paused)
-  else if (event.code === 'Space' && !session.paused) {
+  if (event.code === 'KeyP' || event.code === 'Escape') openMenu(menu ? null : 'paused')
+  else if (event.code === 'KeyR' && !menu) openMenu('resting')
+  else if (event.code === 'Space' && !menu) {
     event.preventDefault() // otherwise it would also press whichever button has the focus
     session.doSuggested()
   }
@@ -136,7 +170,7 @@ touch.addEventListener('change', fitDevice)
 upright.addEventListener('change', fitDevice)
 fitDevice()
 
-if (document.hidden) setPaused(true)
+if (document.hidden) openMenu('paused')
 say(touch.matches ? 'hint.touch' : 'hint.keyboard', 8)
 
 // ---- playing offline
