@@ -13,5 +13,15 @@
   "pause.title": "Paused",
   "pause.text": "The woods will wait for you.",
   "pause.resume": "Keep going",
-  "rotate": "Turn your phone sideways to play."
+  "rotate": "Turn your phone sideways to play.",
+  "place.town": "Dry Gulp",
+  "place.farm": "Pettibone Farm",
+  "place.woods": "Widow's Thicket",
+  "way.home": "to town",
+  "sign.sign-farm": "Signpost: Main Street up, Pettibone Farm down.",
+  "sign.sign-bridge": "Signpost: Dry Gulp to the west, Widow's Thicket to the east.",
+  "sign.sign-upper-bridge": "Signpost: Dry Gulp over the bridge, High Ridge to the east.",
+  "sign.sign-south": "Signpost: Dry Gulp to the west, Deep Hollow to the south.",
+  "sign.sign-fork": "Signpost: Dry Gulp to the west, High Ridge to the north.",
+  "sign.sign-ridge": "Signpost: Dry Gulp to the west. Somebody shot the rest of it."
 }

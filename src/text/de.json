@@ -13,5 +13,15 @@
   "pause.title": "Pause",
   "pause.text": "Der Wald wartet auf dich.",
   "pause.resume": "Weiter",
-  "rotate": "Dreh dein Handy quer, um zu spielen."
+  "rotate": "Dreh dein Handy quer, um zu spielen.",
+  "place.town": "Dry Gulp",
+  "place.farm": "Hof Pettibone",
+  "place.woods": "Widow's Thicket",
+  "way.home": "zur Stadt",
+  "sign.sign-farm": "Wegweiser: oben die Hauptstraße, unten der Hof Pettibone.",
+  "sign.sign-bridge": "Wegweiser: nach Westen Dry Gulp, nach Osten Widow's Thicket.",
+  "sign.sign-upper-bridge": "Wegweiser: über die Brücke nach Dry Gulp, nach Osten zum Hochkamm.",
+  "sign.sign-south": "Wegweiser: nach Westen Dry Gulp, nach Süden die Tiefe Senke.",
+  "sign.sign-fork": "Wegweiser: nach Westen Dry Gulp, nach Norden der Hochkamm.",
+  "sign.sign-ridge": "Wegweiser: nach Westen Dry Gulp. Den Rest hat jemand zerschossen."
 }

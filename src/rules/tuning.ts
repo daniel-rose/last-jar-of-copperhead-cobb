@@ -12,6 +12,13 @@ export const tuning = {
   footInFront: 2,
   /** How close to the middle of the creek the character gets; the water is a little narrower. */
   creekHalfWidth: 16,
+  /** How close a signpost has to be to be read, and how much further it takes to lose sight of it. */
+  signReach: 28,
+  signLeeway: 12,
+  /** Fineness of the grid on which ways are found; narrower than anything that blocks and its gaps. */
+  gridCell: 8,
+  /** How many points of that grid the way home looks ahead. */
+  lookAhead: 6,
   /** How close the feet may come to each edge of the map. The top leaves room for head and hat. */
   edge: { left: 8, right: 8, top: 28, bottom: 2 }
 }

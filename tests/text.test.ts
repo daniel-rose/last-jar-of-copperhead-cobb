@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
+import { maps } from '../src/maps'
 import { pickLanguage } from '../src/text'
 import de from '../src/text/de.json'
 import en from '../src/text/en.json'
@@ -14,6 +15,13 @@ test('every text the page asks for exists', () => {
   const asked = [...page.matchAll(/data-(?:text|label)="([^"]*)"/g)].map(match => match[1]!)
   expect(asked.length).toBeGreaterThan(0)
   for (const key of asked) expect(Object.keys(en)).toContain(key)
+})
+
+test('every signpost and every named area on the maps has its text', () => {
+  for (const map of Object.values(maps)) {
+    for (const { id } of map.signs) expect(Object.keys(en)).toContain(`sign.${id}`)
+    for (const name of ['woods', ...map.areas.map(area => area.name)]) expect(Object.keys(en)).toContain(`place.${name}`)
+  }
 })
 
 test.each([

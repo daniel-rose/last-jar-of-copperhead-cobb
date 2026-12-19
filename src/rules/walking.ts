@@ -1,9 +1,9 @@
-import type { AreaMap } from '../maps'
+import type { GameMap } from '../maps'
 import { isBlocked } from './ground'
 import type { Facing, Movement, Player } from './state'
 import { tuning } from './tuning'
 
-export function walk (map: AreaMap, player: Player, movement: Movement, seconds: number): Player {
+export function walk (map: GameMap, player: Player, movement: Movement, seconds: number): Player {
   const length = Math.sqrt(movement.x ** 2 + movement.y ** 2)
   if (length === 0) return player.walking ? { ...player, walking: false } : player
   const distance = tuning.walkSpeed * seconds / Math.max(1, length)

@@ -42,6 +42,6 @@ test('the same bush is not worth a second rummage until another one was searched
 })
 
 test('different games find different things', () => {
-  const finds = Array.from({ length: 40 }, (_, seed) => act(atBush(seed), rummage).events[0]?.found)
+  const finds = Array.from({ length: 40 }, (_, seed) => act(atBush(seed), rummage).events.flatMap(event => event.type === 'rummaged' ? [event.found] : [])[0])
   expect(new Set(finds).size).toBe(4)
 })

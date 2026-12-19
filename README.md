@@ -2,7 +2,7 @@
 
 A humorous single-player browser game about making moonshine in a fictional Appalachian county. Find a Partner, build a Still, keep the law off your back and go looking for the recipe pages of Copperhead Cobb, the county's long-lost master moonshiner.
 
-For phones, tablets and laptops, in English and German. Version 1 is being built: so far you can walk through a patch of forest.
+For phones, tablets and laptops, in English and German. Version 1 is being built: so far you can explore the small town of Dry Gulp and the woods beyond it.
 
 **Play:** <https://daniel-rose.github.io/last-jar-of-copperhead-cobb/>. Walk with the arrow keys or WASD and act with the space bar; on a phone, use the stick and the big button.
 
@@ -27,9 +27,9 @@ Every push runs all tests. When they pass on `main`, the game is deployed to Git
 
 ## How it is built
 
-- `src/rules`: the whole game state and every rule, without Phaser or the browser. Use it only through `src/rules/index.ts`: `newGame`, `act`, `advance` and `suggest`.
+- `src/rules`: the whole game state and every rule, without Phaser or the browser. Use it only through `src/rules/index.ts`: `newGame`, `act`, `advance` and `suggest`, plus `places`, `route`, `areaAt` and `wayHome` for the map.
 - `src/presentation`: draws the state with Phaser, with HTML controls on top, and passes input to the rules.
-- `src/maps`: map data for both layers and for the art generator.
+- `src/maps`: map data for both layers and for the art generator. The maps are Tiled files (`.json`): open them in [Tiled](https://www.mapeditor.org) to move trees, buildings, trails and marked places, then run `npm run art`.
 - `src/text`: all visible text, in English and German.
 
 ## Try the prototype

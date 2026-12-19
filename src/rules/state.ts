@@ -1,4 +1,4 @@
-import type { AreaName } from '../maps'
+import type { MapName } from '../maps'
 
 /** Direction to walk in. Length 1 is full speed, shorter is slower, longer counts as 1. */
 export interface Movement { readonly x: number; readonly y: number }
@@ -17,10 +17,12 @@ export interface Player {
 export interface GameState {
   /** Where chance stands. It starts as the seed and moves on with every draw. */
   readonly random: number
-  readonly area: AreaName
+  readonly map: MapName
   readonly player: Player
   /** The bush searched last, by its index on the map. It has nothing more to give for now. */
   readonly searchedBush: number | null
+  /** The signpost the character stands at, if any. */
+  readonly sign: string | null
 }
 
 /** Something the player decides to do. */
@@ -29,7 +31,9 @@ export interface Action { readonly type: 'rummage' }
 export type Find = 'nothing' | 'boot' | 'hat' | 'squirrel'
 
 /** Something that happened, for the presentation to turn into text, sound and animation. */
-export interface GameEvent { readonly type: 'rummaged'; readonly found: Find }
+export type GameEvent =
+  | { readonly type: 'rummaged', readonly found: Find }
+  | { readonly type: 'sign', readonly sign: string }
 
 /** What every change returns: the new state and what happened on the way there. */
 export interface Outcome {

@@ -4,7 +4,7 @@ import { pickLanguage, translate, type TextKey } from '../text'
 import { MovementInput } from './movement'
 import { Session } from './session'
 import './style.css'
-import { WoodsScene } from './woods-scene'
+import { WorldScene } from './world-scene'
 
 declare global {
   interface Window {
@@ -50,7 +50,10 @@ function onPress (button: HTMLElement, action: () => void): void {
 
 // ---- the game
 
-const session = new Session(crypto.getRandomValues(new Uint32Array(1))[0]!, event => say(`${event.type}.${event.found}`, 4))
+const session = new Session(crypto.getRandomValues(new Uint32Array(1))[0]!, event => {
+  if (event.type === 'sign') say(`sign.${event.sign}` as TextKey, 5) // tests/text.test.ts checks that every sign has one
+  else say(`rummaged.${event.found}`, 4)
+})
 const movement = new MovementInput(element('stick'))
 window.readGame = () => structuredClone(session.state)
 
@@ -62,7 +65,7 @@ const game = new Phaser.Game({
   scale: { parent: 'world', mode: Phaser.Scale.EXPAND, autoCenter: Phaser.Scale.CENTER_BOTH, width: 320, height: 180 },
   input: { keyboard: false, mouse: false, touch: false }, // the HTML controls on top do this
   audio: { noAudio: true },
-  scene: new WoodsScene(session, () => movement.current)
+  scene: new WorldScene(session, () => movement.current)
 })
 
 // ---- the action button, which always shows the one thing worth doing
@@ -76,8 +79,22 @@ function showAction (): void {
 }
 onPress(actionButton, () => session.doSuggested())
 
+// ---- where the player is, and the way back
+
+const areaName = element('area')
+const homeward = element('homeward')
+const homeArrow = element('home-arrow')
+function showPlace (): void {
+  const name = text(`place.${session.area}`)
+  if (areaName.textContent !== name) areaName.textContent = name
+  const way = session.wayHome
+  homeward.hidden = !way
+  if (way) homeArrow.style.transform = `rotate(${Math.atan2(way.y, way.x)}rad)`
+}
+
 game.events.on(Phaser.Core.Events.POST_STEP, (_time: number, milliseconds: number) => {
   showAction()
+  showPlace()
   ageMessage(milliseconds / 1000)
 })
 
