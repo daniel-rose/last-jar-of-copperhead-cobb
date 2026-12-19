@@ -32,12 +32,7 @@ test('the character stops when the input stops', () => {
   expect(standing.player).toEqual({ ...walking.player, walking: false })
 })
 
-test('the Still stands in the way', () => {
-  const { player } = advance(newGame({ seed: 1 }), { x: 0, y: -1 }, 2).state
-  expect(player.y).toBeGreaterThan(178)
-})
-
-// East of the start stands an oak at x 360, y 200. Walking along y 196 leads straight into its trunk.
+// East of the start stands an oak at x 360, y 504. Walking along y 500 leads straight into its trunk.
 test('a tree stops the character', () => {
   const atTree = advance(newGame({ seed: 1 }), right, 5).state.player
   expect(atTree.x).toBeGreaterThan(340)
@@ -51,24 +46,35 @@ test('the character slides along a tree when walking at it diagonally', () => {
   expect(past.x).toBeGreaterThan(367)
 })
 
-// North of the start stands the Still. Past it to the east and then north runs a trail; following it east
-// ends at the creek, whose middle is near x 466 there.
+const at = (x: number, y: number) => {
+  const start = newGame({ seed: 1 })
+  return { ...start, player: { ...start.player, x, y } }
+}
+
+// The creek runs from north to south; its middle is near x 777 at y 600.
 test('the creek stops the character at the bank', () => {
-  const pastStill = advance(newGame({ seed: 1 }), right, 0.8).state
-  const onTrail = advance(pastStill, { x: 0, y: -1 }, 1.5).state
-  const atBank = advance(onTrail, right, 10).state
-  expect(atBank.player.x).toBeGreaterThan(440)
-  expect(atBank.player.x).toBeLessThan(456)
+  const atBank = advance(at(700, 600), right, 5).state
+  expect(atBank.player.x).toBeGreaterThan(748)
+  expect(atBank.player.x).toBeLessThan(764)
   expect(advance(atBank, right, 5).state.player.x).toBe(atBank.player.x)
+})
+
+test('a bridge leads across the creek', () => {
+  expect(advance(at(700, 502), right, 2).state.player.x).toBeGreaterThan(820)
 })
 
 test.each([
   ['west', { x: -1, y: 0 }],
   ['south', { x: 0, y: 1 }],
   ['north', { x: 0, y: -1 }]
-])('the character cannot leave the woods to the %s', (_name, movement) => {
+])('the character cannot leave the map to the %s', (_name, movement) => {
   const { player } = advance(newGame({ seed: 1 }), movement, 60).state
   expect(player.x).toBeGreaterThan(0)
   expect(player.y).toBeGreaterThan(0)
-  expect(player.y).toBeLessThanOrEqual(400)
+  expect(player.y).toBeLessThanOrEqual(960)
+})
+
+test('nobody walks through a campfire', () => {
+  // One burns in town at x 262, y 520.
+  expect(advance(at(262, 500), { x: 0, y: 1 }, 3).state.player.y).toBeLessThanOrEqual(514)
 })

@@ -3,8 +3,15 @@ import { maps } from '../../src/maps'
 import { act, advance, newGame, suggest, type GameEvent, type GameState, type Movement, type Suggestion } from '../../src/rules'
 
 export const still: Movement = { x: 0, y: 0 }
-const [homeX, homeY] = maps.woods.start
-const home = [homeX, homeY] as const
+const map = maps.county
+/** Where a Run is worked from: the Clearing in front of the Still. */
+const home = [620, 110] as const
+
+/** A new game with the character already at the Still; the walk there from town is tested on its own. */
+export function atStill (seed: number): GameState {
+  const state = newGame({ seed })
+  return { ...state, player: { ...state.player, x: home[0], y: home[1] } }
+}
 
 export interface Played { readonly state: GameState, readonly events: GameEvent[] }
 
@@ -34,7 +41,7 @@ export function towards (state: GameState, [x, y]: readonly [number, number]): M
 function woodSpot (state: GameState): readonly [number, number] {
   const distance = ([x, y]: readonly [number, number]): number => Math.hypot(x - state.player.x, y - state.player.y)
   // The first four wood spots lie around the Still, with nothing in the way.
-  const there = maps.woods.wood.slice(0, 4).filter((_, i) => state.woodRegrows[i] === 0)
+  const there = map.wood.slice(0, 4).filter((_, i) => state.woodRegrows[i] === 0).map(({ x, y }) => [x, y] as const)
   return there.sort((a, b) => distance(a) - distance(b))[0] ?? home
 }
 
@@ -73,7 +80,7 @@ export function play (
   return { state, events }
 }
 
-export const playRun = ({ seed, react }: { seed: number, react: number }): Played => play(newGame({ seed }), react)
+export const playRun = ({ seed, react }: { seed: number, react: number }): Played => play(atStill(seed), react)
 
 /** Lets some time pass with nobody touching anything. */
 export function idle (state: GameState, seconds: number): GameState {

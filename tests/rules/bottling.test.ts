@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
-import { act, newGame, previewBottling, suggest, type GameState, type Suggestion } from '../../src/rules'
-import { idle, offers, play } from './player'
+import { act, previewBottling, suggest, type GameState, type Suggestion } from '../../src/rules'
+import { atStill, idle, offers, play } from './player'
 
-const lit = (seed = 1): GameState => act(newGame({ seed }), { type: 'light' }).state
+const lit = (seed = 1): GameState => act(atStill(seed), { type: 'light' }).state
 
 /** A carefully worked Run, stopped as soon as the tails begin. */
 const careful = (): GameState => {

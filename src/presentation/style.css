@@ -51,9 +51,9 @@ button:focus-visible { outline: 3px solid #ffd978; }
 #hud {
   position: absolute;
   top: var(--gap-top);
-  left: var(--gap-left);
+  right: calc(var(--gap-right) + 108px); /* left of the pause and rest buttons */
   display: grid;
-  grid-template-columns: auto 130px;
+  grid-template-columns: auto 128px;
   gap: 4px 8px;
   align-items: center;
   margin: 0;
@@ -73,10 +73,12 @@ button:focus-visible { outline: 3px solid #ffd978; }
 #mash-good i, small .good::before { background: #e7c15f; }
 #mash-tails i, small .tails::before { background: #8b969a; }
 small { display: flex; justify-content: space-between; font-size: 10px; font-weight: 400; }
+small span { white-space: nowrap; }
 small span::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 2px; }
 #tainted { color: #ffb39a; font-style: normal; }
 
 #pause { top: var(--gap-top); right: var(--gap-right); }
+#rest { top: calc(var(--gap-top) + 56px); right: var(--gap-right); }
 
 #action {
   right: var(--gap-right);
@@ -88,6 +90,16 @@ small span::before { content: ''; display: inline-block; width: 6px; height: 6px
   color: var(--plum);
 }
 #action:disabled { background: rgb(38 48 47 / .85); color: #aeb5a6; cursor: default; }
+
+#where { position: absolute; top: var(--gap-top); left: var(--gap-left); max-width: 24vw; }
+#where p { width: fit-content; margin: 0 0 4px; padding: 6px 10px; background: rgb(43 29 42 / .9); }
+#clock { width: fit-content; margin-bottom: 4px; padding: 4px 10px 6px; background: rgb(43 29 42 / .9); font-variant-numeric: tabular-nums; }
+#clock strong { display: block; font-size: 24px; line-height: 1.2; }
+#clock strong::before { content: "☀\FE0E "; color: #ffd978; }
+#clock.dark strong::before { content: "☾\FE0E "; color: #b9c6ee; }
+#clock span { display: block; font-size: 14px; }
+#homeward { display: flex; gap: 8px; font-weight: 400; }
+#home-arrow { font-style: normal; color: var(--copper); }
 
 #message {
   position: absolute;
@@ -136,6 +148,9 @@ small span::before { content: ''; display: inline-block; width: 6px; height: 6px
 .sheet h1 { margin: 0 0 8px; font-size: 26px; line-height: 1.1; }
 .sheet p { margin: 0; font-weight: 400; }
 .sheet button { margin-top: 16px; background: var(--copper); color: var(--plum); font-size: 18px; }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.choices button { margin-top: 0; }
+.sheet #stay-up { background: var(--moss); color: var(--ink); }
 #dilute p { font-weight: 700; }
 #dilute input { width: 240px; max-width: 100%; height: 44px; accent-color: var(--copper); touch-action: pan-x; }
 #dilute dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; margin: 0; text-align: left; }

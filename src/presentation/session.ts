@@ -1,4 +1,4 @@
-import { act, advance, newGame, suggest, type Action, type GameEvent, type GameState, type Movement, type Outcome, type Suggestion } from '../rules'
+import { act, advance, areaAt, newGame, suggest, wayHome, type Action, type AreaName, type GameEvent, type GameState, type Movement, type Suggestion } from '../rules'
 
 /** After a hiccup the game carries on from where it was instead of catching up. */
 const longestFrame = 0.1
@@ -18,6 +18,8 @@ export class Session {
 
   get state (): GameState { return this.#state }
   get todo (): Suggestion | null { return suggest(this.#state) }
+  get area (): AreaName { return areaAt(this.#state) }
+  get wayHome (): Movement | null { return wayHome(this.#state) }
 
   /** Whether a dialog of the game itself is open, which stops the time. */
   get deciding (): boolean { return this.#state.run.phase === 'diluting' }
@@ -42,7 +44,7 @@ export class Session {
     if (this.running) this.#take(act(this.#state, action))
   }
 
-  #take ({ state, events }: Outcome): void {
+  #take ({ state, events }: ReturnType<typeof act>): void {
     this.#state = state
     for (const event of events) for (const listener of this.#listeners) listener(event)
   }

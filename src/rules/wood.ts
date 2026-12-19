@@ -7,7 +7,7 @@ import { tuning } from './tuning'
 export function gatherWood (state: GameState, seconds: number): { state: GameState, events: GameEvent[] } {
   const events: GameEvent[] = []
   let { carry, pile } = state
-  const woodRegrows = maps[state.area].wood.map(([x, y], i) => {
+  const woodRegrows = maps[state.map].wood.map(({ x, y }, i) => {
     const wait = Math.max(0, state.woodRegrows[i]! - seconds)
     const reached = (state.player.x - x) ** 2 + (state.player.y - y) ** 2 < tuning.woodReach ** 2
     if (wait > 0 || !reached || carry >= tuning.woodCarry) return wait

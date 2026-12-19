@@ -23,7 +23,7 @@ async function pushStickEast (page: Page): Promise<{ fingers: CDPSession, thumb:
 
 test('walk with the stick and rummage with the other thumb, in German', async ({ game }) => {
   const action = game.locator('#action')
-  await expect(action).toHaveText('Feuer anzünden')
+  await expect(action).toHaveText('Nichts zu tun')
   const { fingers, thumb } = await pushStickEast(game)
   await expectAtOak(game)
   await expect(action).toHaveText('Im Busch wühlen')
@@ -61,4 +61,12 @@ test('holding the phone upright asks to turn it and stops the game', async ({ ga
   const before = await playerX(game)
   await pushStickEast(game)
   await expect.poll(() => playerX(game)).toBeGreaterThan(before + 5)
+})
+
+test('the clock is readable and resting works by touch, in German', async ({ game }) => {
+  const clock = game.locator('#clock')
+  await expect(clock).toContainText('Frühling, Tag 1')
+  await game.getByRole('button', { name: 'Rasten' }).tap()
+  await game.getByRole('button', { name: 'Abends, 18:00' }).tap()
+  await expect(clock).toContainText('18:00')
 })

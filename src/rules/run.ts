@@ -29,8 +29,8 @@ export function newRun (random: number): { run: Run, random: number } {
 
 const emptyJar: Jar = { foreshots: 0, good: 0, tails: 0 }
 
-export function nearStill ({ area, player }: GameState): boolean {
-  const [x, y] = maps[area].still
+export function nearStill ({ map, player }: GameState): boolean {
+  const { x, y } = maps[map].still
   const reach = tuning.stillReach
   return Math.abs(player.x - x - reach.x) < reach.halfWidth && Math.abs(player.y - y - reach.y) < reach.halfHeight
 }

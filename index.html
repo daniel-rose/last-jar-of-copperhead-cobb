@@ -5,7 +5,13 @@
   <title>The Last Jar of Copperhead Cobb</title>
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#172827">
-  <link rel="icon" href="data:,">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/192.png">
+  <!-- iPhone and iPad -->
+  <link rel="apple-touch-icon" href="/icons/192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Last Jar">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <script type="module" src="/src/presentation/main.ts"></script>
 </head>
 <body>
@@ -13,6 +19,12 @@
   <div id="world"></div>
   <div id="controls">
     <button id="pause" data-text="pause.button"></button>
+    <button id="rest" data-text="rest.button"></button>
+    <div id="where">
+      <div id="clock"><strong id="time"></strong><span id="date"></span></div>
+      <p id="area" role="status"></p>
+      <p id="homeward" hidden><i id="home-arrow" aria-hidden="true">➤</i> <span data-text="way.home"></span></p>
+    </div>
     <dl id="hud">
       <dt data-text="hud.heat"></dt>
       <dd class="meter"><b id="zone"></b><i id="heat"></i></dd>
@@ -49,6 +61,18 @@
       <h1 data-text="pause.title"></h1>
       <p data-text="pause.text"></p>
       <button id="resume" data-text="pause.resume"></button>
+    </div>
+  </section>
+  <section id="resting" class="sheet" hidden>
+    <div>
+      <h1 data-text="rest.title"></h1>
+      <div class="choices">
+        <button data-until="6" data-text="rest.morning"></button>
+        <button data-until="12" data-text="rest.noon"></button>
+        <button data-until="18" data-text="rest.evening"></button>
+        <button data-until="22" data-text="rest.night"></button>
+      </div>
+      <button id="stay-up" data-text="rest.cancel"></button>
     </div>
   </section>
   <section id="rotate" class="sheet" hidden>

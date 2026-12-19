@@ -1,10 +1,16 @@
 import { expect, test } from 'vitest'
 import { maps } from '../../src/maps'
-import { act, advance, newGame, suggest, type GameEvent, type GameState, type Suggestion } from '../../src/rules'
-import { offers, play, still, waitFor, type Played } from './player'
+import { act, advance, newGame, route, suggest, type GameEvent, type GameState, type Suggestion } from '../../src/rules'
+import { atStill, offers, play, still, towards, waitFor, type Played } from './player'
 
-test('a new game stands beside the Still with a full pot of Mash, and offers to light the fire', () => {
-  const state = newGame({ seed: 1 })
+test('the Still can be walked to from town, where the button offers to light the fire', () => {
+  let state = newGame({ seed: 1 })
+  expect(suggest(state)).toBeNull()
+  for (const point of route(state, { x: 620, y: 110 })) {
+    for (let i = 0; i < 40 && Math.hypot(point.x - state.player.x, point.y - state.player.y) >= 2; i++) {
+      state = advance(state, towards(state, [point.x, point.y]), 0.03).state
+    }
+  }
   expect(suggest(state)).toEqual({ type: 'light' })
   expect(state.run.phase).toBe('cold')
   expect(state.run.progress).toBe(0)
@@ -15,7 +21,7 @@ test('a new game stands beside the Still with a full pot of Mash, and offers to 
   expect(lit.pile).toBe(state.pile - 1)
 })
 
-const burning = (seed = 1): GameState => act(newGame({ seed }), { type: 'light' }).state
+const burning = (seed = 1): GameState => act(atStill(seed), { type: 'light' }).state
 
 /** An attentive player runs the Still until the button offers the wanted action. */
 function playUntil (state: GameState, type: Suggestion['type']): Played {
@@ -93,45 +99,37 @@ test('nothing can be done at the Still from afar', () => {
 })
 
 test('logs are picked up in the forest, three at most, and stacked at the Still', () => {
-  // The first wood spot lies south-west of the start, just out of reach of the Still.
-  const start = newGame({ seed: 1 })
-  const [x, y] = [196, 232]
+  // The first wood spot lies south of the Still, just out of reach.
+  const start = atStill(1)
   let state = start
   const events: GameEvent[] = []
-  const walk = (movement: { x: number, y: number }, seconds: number): void => {
-    const later = advance(state, movement, seconds)
-    state = later.state
-    events.push(...later.events)
+  const walkTo = (x: number, y: number): void => {
+    for (let i = 0; i < 100 && Math.hypot(x - state.player.x, y - state.player.y) > 5; i++) {
+      const later = advance(state, towards(state, [x, y]), 0.05)
+      state = later.state
+      events.push(...later.events)
+    }
   }
-  const length = Math.hypot(x - state.player.x, y - state.player.y)
-  walk({ x: (x - state.player.x) / length, y: (y - state.player.y) / length }, length / 66)
+  walkTo(590, 160)
   expect(events).toEqual([{ type: 'woodPicked' }])
   expect(state.carry).toBe(1)
-  walk({ x: 0, y: -1 }, 0.6)
+  walkTo(620, 110)
   expect(events).toEqual([{ type: 'woodPicked' }, { type: 'woodStacked' }])
   expect(state).toMatchObject({ pile: start.pile + 1, carry: 0 })
 })
 
 test('arms hold no more than three logs', () => {
-  // Visits the four wood spots on the western side, all too far from the Still to stack anything.
-  let state = newGame({ seed: 1 })
-  let most = 0
-  for (const [x, y] of [[196, 232], [112, 214], [140, 200], [150, 120]] as const) {
-    for (let i = 0; i < 100; i++) {
-      const dx = x - state.player.x
-      const dy = y - state.player.y
-      const length = Math.hypot(dx, dy)
-      if (length < 4) break
-      state = advance(state, { x: dx / length, y: dy / length }, 0.05).state
-      most = Math.max(most, state.carry)
-    }
+  // Stands on one wood spot after another, all of them far from the Still.
+  let state = atStill(1)
+  for (const [x, y] of [[534, 100], [470, 190], [560, 270], [640, 236], [748, 200]] as const) {
+    state = advance({ ...state, player: { ...state.player, x, y } }, still, 0.1).state
   }
-  expect(most).toBe(3)
+  expect(state).toMatchObject({ carry: 3, pile: 8 })
 })
 
 test('wood has to be fetched: no log can be picked up from where the Still is worked', () => {
-  const start = newGame({ seed: 1 })
-  for (const [x, y] of maps.woods.wood) {
+  const start = atStill(1)
+  for (const { x, y } of maps.county.wood) {
     for (let dx = -11; dx <= 11; dx++) {
       for (let dy = -11; dy <= 11; dy++) {
         const there = { ...start, player: { ...start.player, x: x + dx, y: y + dy } }
@@ -140,4 +138,14 @@ test('wood has to be fetched: no log can be picked up from where the Still is wo
       }
     }
   }
+})
+
+test.each(maps.county.wood)('the wood at $x, $y can be reached on foot', spot => {
+  expect(route(newGame({ seed: 1 }), spot).length).toBeGreaterThan(0)
+})
+
+test('resting with the fire lit burns it down, as playing the time through would', () => {
+  const { state, events } = act(burning(), { type: 'rest', until: 12 })
+  expect(state.run.fuel).toBe(0)
+  expect(events.at(-1)).toEqual({ type: 'rested', until: 12 })
 })
