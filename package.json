@@ -11,8 +11,8 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.rules.json",
     "test": "vitest run",
     "test:browser": "vite build --logLevel warn && playwright test",
-    "art": "uv run --no-project --with pillow python tools/art/generate.py src/maps/woods.json src/assets autumn && uv run --no-project --with pillow python tools/art/icon.py src/assets public/icons",
-    "art:review": "uv run --no-project --with pillow python tools/art/generate.py src/maps/woods.json tools/art/review/assets autumn && vite tools/art/review --host"
+    "art": "uv run --no-project --with pillow python tools/art/generate.py src/maps/county.json src/assets autumn && uv run --no-project --with pillow python tools/art/icon.py src/assets public/icons",
+    "art:review": "uv run --no-project --with pillow python tools/art/generate.py src/maps/county.json tools/art/review/assets autumn && vite tools/art/review --host"
   },
   "dependencies": {
     "phaser": "^4.3.0"

@@ -1,4 +1,4 @@
-import { act, advance, newGame, suggest, type Action, type GameEvent, type GameState, type Movement } from '../rules'
+import { act, advance, areaAt, newGame, suggest, wayHome, type Action, type AreaName, type GameEvent, type GameState, type Movement } from '../rules'
 
 /** After a hiccup the game carries on from where it was instead of catching up. */
 const longestFrame = 0.1
@@ -19,6 +19,8 @@ export class Session {
 
   get state (): GameState { return this.#state }
   get todo (): Action | null { return suggest(this.#state) }
+  get area (): AreaName { return areaAt(this.#state) }
+  get wayHome (): Movement | null { return wayHome(this.#state) }
 
   get running (): boolean { return !this.paused && !this.upright }
 

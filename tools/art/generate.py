@@ -5,10 +5,11 @@ Usage: uv run --no-project --with pillow python tools/art/generate.py MAP.json O
 Writes SEASON.png, SEASON_ground.png, atlas.json (frame: [x, y, width, height]) and
 animations.json (name: frames in order, frames per second, whether it loops).
 
-MAP.json: {"width", "height", "paths": [polyline], "creek": polyline, "clearing": [x, y, radius]}
+MAP.json is a Tiled map made of objects, as described in src/maps/index.ts. The ground image shows
+its trails, creek, bridges, fields, clearings and the shadows of everything that never moves.
 """
 import json, math, os, random, sys
-from PIL import Image
+from PIL import Image, ImageDraw
 
 MAP = json.load(open(sys.argv[1]))
 OUT = sys.argv[2]
@@ -615,6 +616,80 @@ def hut(season):
         cv.rect(x, 50, 3, 33, WOOD[3]); cv.rect(x+2, 50, 1, 33, WOOD[1]); cv.rect(x-1, 50, 1, 33, INK); cv.rect(x+3, 50, 1, 33, INK)
     cv.outline(); return cv
 
+def roof(cv, x0, x1, top, bottom, slope, pal, season):
+    """A roof seen from the front, wider at the eaves by `slope` on each side."""
+    for y in range(top, bottom):
+        t = (y-top)/(bottom-top-1)
+        for x in range(round(x0+slope*(1-t)), round(x1-slope*(1-t))):
+            k = (2, 2, 1, 0)[x % 4] + (1 if y < top+2 else 0)
+            col = pal[min(len(pal)-1, k)]
+            if y % 7 == 6: col = pal[0]
+            if y >= bottom-2: col = WOOD[0]
+            if season == 'winter' and y < top+9+4*noise(x/6, 3, 4): col = c('eef1ea') if k else c('c9d5d8')
+            cv.px(x, y, col)
+
+def pane(cv, x, y, w, h):
+    cv.rect(x-1, y-1, w+2, h+2, INK); cv.rect(x, y, w, h, c('e9a94a')); cv.rect(x+1, y+1, w-2, h//2-1, c('ffd978'))
+    cv.rect(x+w//2, y, 1, h, WOOD[2]); cv.rect(x, y+h//2, w, 1, WOOD[2]); cv.rect(x-1, y+h+1, w+2, 2, WOOD[3])
+
+def door(cv, x, y, w, h):
+    cv.rect(x-1, y-1, w+2, h+1, INK); cv.rect(x, y, w, h, RUST[1])
+    for i in range(3, w, 4): cv.rect(x+i, y, 1, h, RUST[0])
+    cv.rect(x+w-3, y+h//2, 2, 2, c('f0c264'))
+
+def planks(cv, x, y, w, h, pal, step):
+    for j in range(h):
+        for i in range(w):
+            col = pal[2] if j % step else pal[0]
+            if j % step == 1: col = pal[3]
+            if h2((i+(j//step)*7)//9, j//step, 31) > .8 and j % step: col = pal[1]
+            cv.px(x+i, y+j, col)
+
+def house(season, kind):
+    cv = Cv(58, 54); painted = kind == 'painted'
+    wall = [c(x) for x in (('6d6655', '8f8770', 'b7ad8f', 'd3c9a8') if painted else ('3d2926', '5c3c2e', '80543a', 'a67649'))]
+    cv.rect(41, 4, 7, 12, STONE[2]); cv.rect(40, 3, 9, 2, STONE[3])
+    planks(cv, 4, 27, 50, 25, wall, 4 if painted else 5)
+    roof(cv, 1, 57, 9, 29, 11, TIN if painted else RUST+[COPPER[3]], season)
+    door(cv, 24 if painted else 10, 36, 11, 16)
+    for x in ((9, 40) if painted else (28, 42)): pane(cv, x, 34, 9, 9)
+    cv.rect(3, 52, 52, 1, STONE[1]); cv.outline(); return cv
+
+def pictogram(cv, kind, x, y):
+    """What a shop sells, without words."""
+    cv.rect(x-1, y-1, 20, 15, INK); cv.rect(x, y, 18, 13, WOOD[4])
+    if kind == 'general':                                      # a sack
+        cloth = c('efe2bd'); cv.rect(x+5, y+4, 8, 8, cloth); cv.rect(x+4, y+6, 10, 5, cloth)
+        cv.rect(x+7, y+2, 4, 2, cloth); cv.rect(x+6, y+4, 6, 1, RUST[0]); cv.rect(x+6, y+8, 6, 1, RUST[1])
+    else:                                                      # a hammer
+        cv.rect(x+4, y+2, 10, 4, TIN[1]); cv.rect(x+4, y+2, 10, 1, TIN[3]); cv.rect(x+8, y+6, 3, 6, WOOD[1])
+
+def store(season, kind):
+    cv = Cv(74, 66)
+    wall = [c(x) for x in (('4d2b25', '7a3b2b', '9c4f36', 'bb6a45') if kind == 'general' else ('2b3f45', '3c5860', '52727a', '6f9096'))]
+    planks(cv, 4, 6, 66, 58, wall, 5)                          # the false front
+    cv.rect(2, 4, 70, 3, WOOD[4]); cv.rect(2, 7, 70, 1, WOOD[1]); cv.rect(22, 1, 30, 4, wall[2]); cv.rect(20, 0, 34, 2, WOOD[4])
+    pictogram(cv, kind, 28, 11)
+    for x in range(2, 72):                                     # striped awning
+        col = c('eee3c4') if (x//6) % 2 else wall[1]
+        if season == 'winter': cv.rect(x, 28, 1, 2, c('eef1ea'))
+        cv.rect(x, 29 if season != 'winter' else 30, 1, 6, col); cv.px(x, 35, col if x % 6 in (1, 2, 3, 4) else None)
+    cv.rect(4, 36, 66, 3, wall[0])
+    pane(cv, 9, 43, 20, 13); pane(cv, 45, 43, 20, 13)
+    door(cv, 31, 41, 12, 23)
+    cv.rect(3, 63, 68, 2, WOOD[3]); cv.rect(3, 65, 68, 1, WOOD[0])
+    cv.outline(); return cv
+
+def signpost():
+    cv = Cv(18, 24)
+    cv.rect(8, 3, 3, 20, WOOD[2]); cv.rect(10, 3, 1, 20, WOOD[0])
+    for y, left in ((3, True), (10, False)):
+        for j in range(5):
+            tip = 2-abs(2-j); x0, x1 = (3-tip, 15) if left else (3, 15+tip)
+            cv.rect(x0, y+j, x1-x0, 1, WOOD[4] if j < 4 else WOOD[3])
+        cv.rect(5, y+2, 8, 1, WOOD[1])
+    cv.outline(); return cv
+
 def barrel(cv, x, y, w, h, open_=False, pal=WOOD):
     for j in range(h):
         bul = 1 if 3 < j < h-4 else 0
@@ -754,17 +829,60 @@ OtOwwwTTTTWWWTTTtO..
     return cv
 
 # ---------------------------------------------------------------- ground
-W, H = MAP['width'], MAP['height']
-PATHS, CREEK = MAP['paths'], MAP['creek']
-CX, CY, CR = MAP['clearing']
-def dist(pts, x, y):
-    b = 1e9
-    for (ax, ay), (bx, by) in zip(pts, pts[1:]):
-        t = max(0, min(1, ((x-ax)*(bx-ax)+(y-ay)*(by-ay))/((bx-ax)**2+(by-ay)**2)))
-        b = min(b, math.hypot(x-ax-t*(bx-ax), y-ay-t*(by-ay)))
-    return b
+W, H = MAP['width']*MAP['tilewidth'], MAP['height']*MAP['tileheight']
+LAYERS = {layer['name']: layer['objects'] for layer in MAP['layers']}
+def line(o): return [(o['x']+p['x'], o['y']+p['y']) for p in o['polyline']]
+def box(o): return o['x'], o['y'], o['width'], o['height']
+PATHS = [line(o) for o in LAYERS['ground'] if o['type'] == 'trail']
+CREEK = next(line(o) for o in LAYERS['ground'] if o['type'] == 'creek')
+BRIDGES = [box(o) for o in LAYERS['ground'] if o['type'] == 'bridge']
+FIELDS = [box(o) for o in LAYERS['ground'] if o['type'] == 'field']
+# trodden ground: where the game starts, and every Clearing, shop door and farmyard
+TRODDEN = [(o['x'], o['y'], dict(clearing=14, start=24, shop=14, farmer=20)[o['type']])
+             for o in LAYERS['places'] if o['type'] in ('clearing', 'start', 'shop', 'farmer')]
 
-def ground(season):
+BLOCK, REACH = 64, 28
+def index(lines):
+    """The segments near each block of the map, so that not every pixel looks at all of them."""
+    near = {}
+    for pts in lines:
+        for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+            for j in range(int(min(ay, by)-REACH)//BLOCK, int(max(ay, by)+REACH)//BLOCK+1):
+                for i in range(int(min(ax, bx)-REACH)//BLOCK, int(max(ax, bx)+REACH)//BLOCK+1):
+                    near.setdefault((i, j), []).append((ax, ay, bx, by))
+    return near
+def dist(near, x, y):
+    """Distance to the closest segment; anything beyond REACH may come out as far away."""
+    best = 1e9
+    for ax, ay, bx, by in near.get((x//BLOCK, y//BLOCK), ()):
+        t = max(0, min(1, ((x-ax)*(bx-ax)+(y-ay)*(by-ay))/((bx-ax)**2+(by-ay)**2)))
+        best = min(best, math.hypot(x-ax-t*(bx-ax), y-ay-t*(by-ay)))
+    return best
+TRAILS, WATERS = index(PATHS), index([CREEK])
+def trodden(x, y):
+    """How far outside the nearest trodden patch a point is; negative inside."""
+    return min(math.hypot((x-cx)/1.75, y-cy)-r for cx, cy, r in TRODDEN)
+
+def shadows(cv, items):
+    """Soft shadows under everything that stands still, painted into the ground once."""
+    cast = [(o['x'], o['y'], items[o['type']].w*.72) for o in LAYERS['props']]
+    cast += [(o['x'], o['y'], 20) for o in LAYERS['bushes']]
+    cast += [(o['x'], o['y'], 14) for o in LAYERS['signs']]
+    cast += [(o['x']+o['width']/2, o['y']+o['height'], o['width']+8) for o in LAYERS['buildings']]
+    layer = Image.new('RGBA', (W, H))
+    draw = ImageDraw.Draw(layer)
+    for x, y, w in cast: draw.ellipse((x-w/2, y-4, x+w/2, y+2), fill=(30, 22, 48, 66))
+    cv.im.alpha_composite(layer)
+
+def bridge(cv, x, y, w, h):
+    for i in range(w):
+        for j in range(h):
+            col = WOOD[1] if i % 6 == 5 else WOOD[3] if h2((x+i)//6, y, 41) > .5 else WOOD[2]
+            cv.px(x+i, y+j, col)
+    for dy in (0, h-3):                                        # rails
+        cv.rect(x-2, y+dy, w+4, 1, WOOD[4]); cv.rect(x-2, y+dy+1, w+4, 1, WOOD[2]); cv.rect(x-2, y+dy+2, w+4, 1, INK)
+
+def ground(season, items):
     S = SEASONS[season]; G = S['grass']; A = S['accent']; cv = Cv(W, H); win = season == 'winter'
     for y in range(H):
         for x in range(W):
@@ -773,9 +891,7 @@ def ground(season):
             if abs(n-.40) < .02 and (x+y) % 2: k = 3-k
             col = G[k]
             wob = (noise(x/7, y/7, 5)-.5)*6
-            d = min(dist(p, x, y) for p in PATHS)+wob
-            e = math.hypot((x-CX)/1.75, y-CY)+wob
-            m = min(d-7, e-CR)
+            m = min(dist(TRAILS, x, y)-7, trodden(x, y))+wob
             if m < 0:
                 col = DIRT[2] if noise(x/8, y/5, 9) > .42 else DIRT[1]
                 if m > -2: col = DIRT[1]
@@ -783,7 +899,7 @@ def ground(season):
                 if h2(x, y, 6) > .99: col = STONE[2]
                 if win and noise(x/6, y/5, 13) > .50: col = G[2] if m > -5 else G[1]
             elif m < 1.5: col = DIRT[0] if not win else G[0]
-            w = dist(CREEK, x, y)+(noise(x/8, y/8, 15)-.5)*5
+            w = dist(WATERS, x, y)+(noise(x/8, y/8, 15)-.5)*5
             if w < 14:
                 col = WATER[1] if w < 9 else WATER[2]
                 if w < 5: col = WATER[0] if noise(x/5, y/12, 17) > .45 else WATER[1]
@@ -792,8 +908,17 @@ def ground(season):
                 if win and 5.5 < w < 12: col = c('b9d2d8') if (x*2+y) % 11 else c('e4efee')
             elif w < 16: col = G[0] if not win else G[0]
             cv.px(x, y, col)
+    for fx, fy, fw, fh in FIELDS:                              # furrows with stubble
+        for y in range(fy, fy+fh):
+            for x in range(fx, fx+fw):
+                r = (y-fy) % 8
+                if x in (fx, fx+fw-1) and (y % 3): continue
+                cv.px(x, y, (DIRT[0] if r < 3 else DIRT[1]) if season != 'winter' else (G[0] if r < 3 else G[2]))
+                if r == 5 and h2(x, y, 33) > .7 and season != 'winter': cv.px(x, y-1, DIRT[3]); cv.px(x, y, DIRT[2])
+    for b in BRIDGES: bridge(cv, *b)
     R = random.Random(5)
-    def free(x, y, m=3): return min(dist(p, x, y) for p in PATHS) > 8+m and dist(CREEK, x, y) > 16+m and math.hypot((x-CX)/1.75, y-CY) > CR+2+m
+    def on(boxes, x, y): return any(bx-4 <= x < bx+bw+4 and by-4 <= y < by+bh+4 for bx, by, bw, bh in boxes)
+    def free(x, y, m=3): return dist(TRAILS, x, y) > 8+m and dist(WATERS, x, y) > 16+m and trodden(x, y) > 2+m and not on(FIELDS+BRIDGES, x, y)
     for _ in range(W*H//146):                                     # tufts
         x, y = R.randint(2, W-4), R.randint(3, H-3)
         if free(x, y):
@@ -802,12 +927,13 @@ def ground(season):
     for _ in range(int(dict(spring=70, summer=34, autumn=260, winter=14)[season]*W*H/61440)):
         x, y = R.randint(2, W-4), R.randint(3, H-3)
         if season == 'autumn' or free(x, y):
-            if dist(CREEK, x, y) < 14 and R.random() > .2: continue
+            if (dist(WATERS, x, y) < 14 and R.random() > .2) or on(BRIDGES, x, y): continue
             q = R.choice(A)
             if season == 'autumn': cv.px(x, y, q); cv.px(x+1, y, q) if R.random() > .4 else None
             else:
                 for dx, dy in ((0, -1), (-1, 0), (1, 0), (0, 1)): cv.px(x+dx, y+dy, q)
                 cv.px(x, y, c('f0c264'))
+    shadows(cv, items)
     return cv
 
 # ---------------------------------------------------------------- pack
@@ -824,7 +950,9 @@ def pack(items, width=384):
 meta = {}; frames, animations = motions()
 for s in PICK or SEASONS:
     items = {'oak1': oak(s, 3), 'oak2': oak(s, 8), 'spruce1': spruce(s, 2), 'spruce2': spruce(s, 6), 'hut': hut(s), 'still': still(),
-             'sacks': sacks(), 'crate': crate(), 'logs': logs(), 'stump': stump(), 'rock': rock(4), 'bush': bush(s, 9), 'hound': hound()}
+             'sacks': sacks(), 'crate': crate(), 'logs': logs(), 'stump': stump(), 'rock': rock(4), 'bush': bush(s, 9), 'hound': hound(),
+             'house1': house(s, 'log'), 'house2': house(s, 'painted'), 'store_general': store(s, 'general'), 'store_hardware': store(s, 'hardware'),
+             'signpost': signpost()}
     for v in 'fbs':
         for f in range(3): items[f'player_{v}{f}'] = char('player', v, f)
     for n in ('hiker', 'hunter', 'patrol'):
@@ -833,7 +961,7 @@ for s in PICK or SEASONS:
     for n in ('oldtimer', 'smith', 'deputy'):
         for f in range(3): items[f'{n}_f{f}'] = char(n, 'f', f)
     items.update(frames)
-    im, pos = pack(items); im.save(f'{OUT}/{s}.png', optimize=True); ground(s).im.save(f'{OUT}/{s}_ground.png', optimize=True); meta = pos
+    im, pos = pack(items); im.save(f'{OUT}/{s}.png', optimize=True); ground(s, items).im.save(f'{OUT}/{s}_ground.png', optimize=True); meta = pos
 json.dump(meta, open(f'{OUT}/atlas.json', 'w'))
 json.dump(animations, open(f'{OUT}/animations.json', 'w'))
 

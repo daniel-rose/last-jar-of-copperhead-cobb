@@ -61,6 +61,11 @@ button:focus-visible { outline: 3px solid #ffd978; }
 }
 #action:disabled { background: rgb(38 48 47 / .85); color: #aeb5a6; cursor: default; }
 
+#where { position: absolute; top: var(--gap-top); left: var(--gap-left); max-width: 24vw; }
+#where p { width: fit-content; margin: 0 0 4px; padding: 6px 10px; background: rgb(43 29 42 / .9); }
+#homeward { display: flex; gap: 8px; font-weight: 400; }
+#home-arrow { font-style: normal; color: var(--copper); }
+
 #message {
   position: absolute;
   top: var(--gap-top);

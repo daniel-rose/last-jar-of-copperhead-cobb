@@ -16,8 +16,8 @@ const walkFramesPerSecond = 7
 const groundDepth = -2
 const shadowDepth = -1
 
-/** Draws the woods and the character, and lets time pass with every frame. */
-export class WoodsScene extends Phaser.Scene {
+/** Draws the map and the character, and lets time pass with every frame. */
+export class WorldScene extends Phaser.Scene {
   readonly #session: Session
   readonly #movement: () => Movement
   #player!: Phaser.GameObjects.Image
@@ -25,7 +25,7 @@ export class WoodsScene extends Phaser.Scene {
   #walked = 0
 
   constructor (session: Session, movement: () => Movement) {
-    super('woods')
+    super('world')
     this.#session = session
     this.#movement = movement
   }
@@ -39,16 +39,18 @@ export class WoodsScene extends Phaser.Scene {
     const sheet = this.textures.get('sheet')
     for (const [name, [x, y, width, height]] of Object.entries(atlas)) sheet.add(name, 0, x!, y!, width!, height!)
 
-    const map = maps[this.#session.state.area]
+    // Shadows of everything that never moves are part of the ground image.
+    const map = maps[this.#session.state.map]
     this.add.image(0, 0, 'ground').setOrigin(0).setDepth(groundDepth)
-    for (const [name, x, y] of map.props) this.#stand(name, x, y, atlas[name][2]! * 0.72)
-    for (const [x, y] of map.bushes) this.#stand('bush', x, y, 20)
+    for (const { name, x, y } of map.props) this.#stand(name, x, y)
+    for (const { x, y } of map.bushes) this.#stand('bush', x, y)
+    for (const { x, y } of map.signs) this.#stand('signpost', x, y)
+    for (const { name, x, y, width, height } of map.buildings) this.#stand(name, x + width / 2, y + height)
 
     const { x, y } = this.#session.state.player
-    const { image, shadow } = this.#stand('player_f0', x, y, 14)
-    this.#player = image
-    this.#playerShadow = shadow
-    this.cameras.main.setBounds(0, 0, map.width, map.height).startFollow(image, true, 0.12, 0.12)
+    this.#playerShadow = this.add.ellipse(x, y - 1, 14, 6, 0x1e1630, 0.26).setDepth(shadowDepth)
+    this.#player = this.#stand('player_f0', x, y)
+    this.cameras.main.setBounds(0, 0, map.width, map.height).startFollow(this.#player, true, 0.12, 0.12)
   }
 
   override update (_time: number, milliseconds: number): void {
@@ -64,9 +66,7 @@ export class WoodsScene extends Phaser.Scene {
   }
 
   /** Puts a sprite with its feet on a point. Whatever stands further down the map is drawn in front. */
-  #stand (sprite: Sprite, x: number, y: number, shadowWidth: number) {
-    const shadow = this.add.ellipse(x, y - 1, shadowWidth, 6, 0x1e1630, 0.26).setDepth(shadowDepth)
-    const image = this.add.image(x, y, 'sheet', sprite).setOrigin(0.5, 1).setDepth(y)
-    return { image, shadow }
+  #stand (sprite: Sprite, x: number, y: number): Phaser.GameObjects.Image {
+    return this.add.image(x, y, 'sheet', sprite).setOrigin(0.5, 1).setDepth(y)
   }
 }

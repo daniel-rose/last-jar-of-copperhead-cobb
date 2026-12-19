@@ -4,6 +4,8 @@ test('walk to a bush and rummage in it with the keyboard, in English', async ({ 
   const action = game.locator('#action')
   await expect(action).toHaveText('Nothing to do')
   await expect(game.locator('#stick')).toBeHidden()
+  await expect(game.locator('#area')).toHaveText('Dry Gulp')
+  await expect(game.locator('#homeward')).toBeHidden()
 
   await game.keyboard.down('ArrowRight')
   await expectAtOak(game)
