@@ -23,7 +23,7 @@ async function pushStickEast (page: Page): Promise<{ fingers: CDPSession, thumb:
 
 test('walk with the stick and rummage with the other thumb, in German', async ({ game }) => {
   const action = game.locator('#action')
-  await expect(action).toHaveText('Nichts zu tun')
+  await expect(action).toHaveText('Feuer anzünden')
   const { fingers, thumb } = await pushStickEast(game)
   await expectAtOak(game)
   await expect(action).toHaveText('Im Busch wühlen')

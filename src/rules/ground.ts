@@ -3,7 +3,12 @@ import { tuning } from './tuning'
 
 /** Whether something keeps feet from standing at this point. */
 export function isBlocked (map: AreaMap, x: number, y: number): boolean {
-  return isOutside(map, x, y) || isInCreek(map, x, y) || isAtFootOfProp(map, x, y)
+  return isOutside(map, x, y) || isInCreek(map, x, y) || isAtFootOfProp(map, x, y) || isAtStill(map, x, y)
+}
+
+function isAtStill ({ still: [stillX, stillY] }: AreaMap, x: number, y: number): boolean {
+  const { halfWidth, behind, inFront } = tuning.stillFoot
+  return Math.abs(x - stillX) < halfWidth && y > stillY - behind && y < stillY + inFront
 }
 
 function isOutside (map: AreaMap, x: number, y: number): boolean {

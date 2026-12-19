@@ -1,6 +1,8 @@
 import Phaser from 'phaser'
-import type { GameState } from '../rules'
+import type { GameEvent, GameState } from '../rules'
 import { pickLanguage, translate, type TextKey } from '../text'
+import { Dilution } from './dilution'
+import { Hud } from './hud'
 import { MovementInput } from './movement'
 import { Session } from './session'
 import './style.css'
@@ -26,8 +28,8 @@ for (const node of document.querySelectorAll<HTMLElement>('[data-label]')) node.
 
 const message = element('message')
 let messageSeconds = 0
-function say (key: TextKey, seconds: number): void {
-  message.textContent = text(key)
+function say (key: TextKey, seconds: number, values: Record<string, number> = {}): void {
+  message.textContent = text(key).replace(/\{(\w+)\}/g, (_, name: string) => `${values[name]}`)
   messageSeconds = seconds
 }
 /** Messages stay while the game is stopped, so nobody misses one behind a sheet. */
@@ -50,7 +52,19 @@ function onPress (button: HTMLElement, action: () => void): void {
 
 // ---- the game
 
-const session = new Session(crypto.getRandomValues(new Uint32Array(1))[0]!, event => say(`${event.type}.${event.found}`, 4))
+const session = new Session(crypto.getRandomValues(new Uint32Array(1))[0]!)
+/** What is worth a message. Feeding, damping and wood show on screen anyway, and must not hide an announcement. */
+session.listen((event: GameEvent) => {
+  switch (event.type) {
+    case 'rummaged': return say(`rummaged.${event.found}`, 4)
+    case 'lit': return say('run.lit', 6)
+    case 'foreshotsThrough': return say('run.foreshotsThrough', 8)
+    case 'tailsBegun': return say('run.tailsBegun', 8)
+    case 'poured': return say('run.poured', 4)
+    case 'potEmpty': return say('run.potEmpty', 8)
+    case 'bottled': return say(event.jars ? 'run.bottled' : 'run.nothingBottled', 10, { jars: event.jars, quality: event.quality })
+  }
+})
 const movement = new MovementInput(element('stick'))
 window.readGame = () => structuredClone(session.state)
 
@@ -72,12 +86,17 @@ function showAction (): void {
   const todo = session.todo
   const label = text(todo ? `action.${todo.type}` : 'action.none')
   if (actionButton.textContent !== label) actionButton.textContent = label
-  actionButton.disabled = !todo
+  actionButton.disabled = !todo || todo.type === 'goToStill' || todo.type === 'fetchWood' // only advice
 }
 onPress(actionButton, () => session.doSuggested())
 
+const hud = new Hud()
+const dilution = new Dilution(session)
+
 game.events.on(Phaser.Core.Events.POST_STEP, (_time: number, milliseconds: number) => {
   showAction()
+  hud.show(session.state)
+  if (dilution.update()) movement.release()
   ageMessage(milliseconds / 1000)
 })
 
@@ -89,6 +108,7 @@ function setPaused (paused: boolean): void {
   pauseSheet.hidden = !paused
   movement.release()
   if (paused) element('resume').focus()
+  else if (dilution.open) dilution.focus()
   else (document.activeElement as HTMLElement | null)?.blur()
 }
 onPress(element('pause'), () => setPaused(true))
@@ -99,7 +119,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) setPa
 addEventListener('keydown', event => {
   if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
   if (event.code === 'KeyP' || event.code === 'Escape') setPaused(!session.paused)
-  else if (event.code === 'Space' && !session.paused) {
+  else if (event.code === 'Space' && !session.paused && !dilution.open) {
     event.preventDefault() // otherwise it would also press whichever button has the focus
     session.doSuggested()
   }

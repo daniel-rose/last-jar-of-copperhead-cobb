@@ -32,6 +32,11 @@ test('the character stops when the input stops', () => {
   expect(standing.player).toEqual({ ...walking.player, walking: false })
 })
 
+test('the Still stands in the way', () => {
+  const { player } = advance(newGame({ seed: 1 }), { x: 0, y: -1 }, 2).state
+  expect(player.y).toBeGreaterThan(178)
+})
+
 // East of the start stands an oak at x 360, y 200. Walking along y 196 leads straight into its trunk.
 test('a tree stops the character', () => {
   const atTree = advance(newGame({ seed: 1 }), right, 5).state.player
@@ -46,9 +51,11 @@ test('the character slides along a tree when walking at it diagonally', () => {
   expect(past.x).toBeGreaterThan(367)
 })
 
-// North of the start runs a trail; following it east ends at the creek, whose middle is near x 466 there.
+// North of the start stands the Still. Past it to the east and then north runs a trail; following it east
+// ends at the creek, whose middle is near x 466 there.
 test('the creek stops the character at the bank', () => {
-  const onTrail = advance(newGame({ seed: 1 }), { x: 0, y: -1 }, 1.5).state
+  const pastStill = advance(newGame({ seed: 1 }), right, 0.8).state
+  const onTrail = advance(pastStill, { x: 0, y: -1 }, 1.5).state
   const atBank = advance(onTrail, right, 10).state
   expect(atBank.player.x).toBeGreaterThan(440)
   expect(atBank.player.x).toBeLessThan(456)

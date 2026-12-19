@@ -13,10 +13,37 @@
   <div id="world"></div>
   <div id="controls">
     <button id="pause" data-text="pause.button"></button>
+    <dl id="hud">
+      <dt data-text="hud.heat"></dt>
+      <dd class="meter"><b id="zone"></b><i id="heat"></i></dd>
+      <dt data-text="hud.smoke"></dt>
+      <dd class="meter"><i id="smoke"></i></dd>
+      <dt data-text="hud.logs"></dt>
+      <dd id="logs"></dd>
+      <dt data-text="hud.mash"></dt>
+      <dd>
+        <span class="mash"><span id="mash-foreshots"><i></i></span><span id="mash-good"><i></i></span><span id="mash-tails"><i></i></span></span>
+        <small><span class="foreshots" data-text="hud.foreshots"></span> <span class="good" data-text="hud.good"></span> <span class="tails" data-text="hud.tails"></span></small>
+      </dd>
+      <dt data-text="hud.jars"></dt>
+      <dd><span id="jars"></span> <em id="tainted" data-text="hud.tainted" hidden></em></dd>
+    </dl>
     <p id="message" role="status"></p>
     <div id="stick" role="img" data-label="stick"><i></i></div>
     <button id="action" disabled></button>
   </div>
+  <section id="dilute" class="sheet" hidden>
+    <div role="dialog" aria-labelledby="dilute-title">
+      <h1 id="dilute-title" data-text="dilute.title"></h1>
+      <p><label for="water" data-text="dilute.water"></label> <output id="water-share" for="water"></output></p>
+      <input id="water" type="range" min="0" max="100" step="5" value="0">
+      <dl>
+        <dt data-text="hud.jars"></dt><dd id="preview-jars"></dd>
+        <dt data-text="dilute.quality"></dt><dd id="preview-quality"></dd>
+      </dl>
+      <button id="bottle" data-text="dilute.confirm"></button>
+    </div>
+  </section>
   <section id="paused" class="sheet" hidden>
     <div>
       <h1 data-text="pause.title"></h1>

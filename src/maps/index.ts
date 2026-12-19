@@ -11,6 +11,10 @@ export interface AreaMap {
   readonly start: Point
   readonly creek: readonly Point[]
   readonly bushes: readonly Point[]
+  /** The Still, placed by the middle of its foot. */
+  readonly still: Point
+  /** Where firewood is found. */
+  readonly wood: readonly Point[]
   /** Solid things, placed by the middle of their foot. */
   readonly props: ReadonlyArray<readonly [name: PropName, x: number, y: number]>
 }
