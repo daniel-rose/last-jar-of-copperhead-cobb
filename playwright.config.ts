@@ -14,7 +14,8 @@ export default defineConfig({
   use: { baseURL: address, screenshot: 'only-on-failure' },
   projects: [
     { name: 'keyboard', testMatch: 'keyboard.spec.ts', use: { ...devices['Desktop Chrome'], locale: 'en-US' } },
-    { name: 'touch phone', testMatch: 'touch.spec.ts', use: { ...devices['Pixel 7 landscape'], locale: 'de-DE' } }
+    { name: 'touch phone', testMatch: 'touch.spec.ts', use: { ...devices['Pixel 7 landscape'], locale: 'de-DE' } },
+    { name: 'offline', testMatch: 'offline.spec.ts', use: { ...devices['Desktop Chrome'] } }
   ],
   // Tests play the built game, so build it first; `npm run test:browser` does.
   webServer: { command: 'npx vite preview --port 4317 --strictPort --base /last-jar/', url: address }
