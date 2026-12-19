@@ -8,7 +8,7 @@ Browser game. Design: `docs/design.md`. Everything in this repository and its is
 - `npm run typecheck && npm test`: types, rules, text files and layer separation; run often
 - `npm run test:browser`: build and play it in a browser; run before committing
 - `npm run build`: static site in `dist/game`
-- `npm run art`: redraw `src/assets` after changing a map or `tools/art/generate.py`; never edit those images by hand
+- `npm run art`: redraw `src/assets` and `public/icons` after changing a map or `tools/art`; never edit those images by hand
 
 ## Structure
 
@@ -16,6 +16,7 @@ Browser game. Design: `docs/design.md`. Everything in this repository and its is
 - `src/presentation` draws the state and collects input. It never changes state itself.
 - All visible text lives in `src/text/en.json` and `src/text/de.json`, with identical keys.
 - Tuning numbers live in `src/rules/tuning.ts`.
+- `src/offline` keeps the built game playable without a connection. The build lists every file in `dist/game` by itself; the page must refer to scripts and images by their hashed names, so import assets instead of putting them in `public`.
 - `prototype/` is throwaway code: reference only, do not extend or import it.
 
 ## Agent skills

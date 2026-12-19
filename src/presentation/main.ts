@@ -138,3 +138,10 @@ fitDevice()
 
 if (document.hidden) setPaused(true)
 say(touch.matches ? 'hint.touch' : 'hint.keyboard', 8)
+
+// ---- playing offline
+
+// Only the built game has a service worker, and browsers offer them only on secure addresses.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(error => console.warn('The game cannot be kept for playing offline.', error))
+}
