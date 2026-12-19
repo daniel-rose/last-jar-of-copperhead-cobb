@@ -48,6 +48,35 @@ button {
 }
 button:focus-visible { outline: 3px solid #ffd978; }
 
+#hud {
+  position: absolute;
+  top: var(--gap-top);
+  right: calc(var(--gap-right) + 108px); /* left of the pause and rest buttons */
+  display: grid;
+  grid-template-columns: auto 128px;
+  gap: 4px 8px;
+  align-items: center;
+  margin: 0;
+  padding: 8px 10px;
+  background: rgb(43 29 42 / .86);
+  font-size: 13px;
+}
+#hud dd { margin: 0; }
+.meter { position: relative; height: 12px; overflow: hidden; background: #120c12; }
+.meter b, .meter i { position: absolute; top: 0; bottom: 0; }
+#zone { background: #6b8f47; }
+#heat { width: 4px; transform: translateX(-2px); background: #fff; }
+#smoke { left: 0; background: #cfcabc; }
+.mash { display: flex; gap: 1px; height: 12px; }
+.mash > span { display: flex; justify-content: flex-end; background: #120c12; }
+#mash-foreshots i, small .foreshots::before { background: #d2603f; }
+#mash-good i, small .good::before { background: #e7c15f; }
+#mash-tails i, small .tails::before { background: #8b969a; }
+small { display: flex; justify-content: space-between; font-size: 10px; font-weight: 400; }
+small span { white-space: nowrap; }
+small span::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 2px; }
+#tainted { color: #ffb39a; font-style: normal; }
+
 #pause { top: var(--gap-top); right: var(--gap-right); }
 #rest { top: calc(var(--gap-top) + 56px); right: var(--gap-right); }
 
@@ -74,9 +103,10 @@ button:focus-visible { outline: 3px solid #ffd978; }
 
 #message {
   position: absolute;
-  top: var(--gap-top);
+  bottom: var(--gap-bottom);
   left: 50%;
-  max-width: 50vw;
+  width: max-content;
+  max-width: min(50vw, 100vw - 390px);
   margin: 0;
   padding: 8px 12px;
   transform: translateX(-50%);
@@ -121,5 +151,10 @@ button:focus-visible { outline: 3px solid #ffd978; }
 .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
 .choices button { margin-top: 0; }
 .sheet #stay-up { background: var(--moss); color: var(--ink); }
+#dilute p { font-weight: 700; }
+#dilute input { width: 240px; max-width: 100%; height: 44px; accent-color: var(--copper); touch-action: pan-x; }
+#dilute dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; margin: 0; text-align: left; }
+#dilute dd { margin: 0; text-align: right; }
+#dilute button { margin-top: 12px; }
 #rotate { background: var(--deep); }
 #rotate p { font-size: 20px; font-weight: 700; }

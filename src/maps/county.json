@@ -10,8 +10,8 @@
  "tiledversion": "1.11.2",
  "type": "map",
  "version": "1.10",
- "nextlayerid": 9,
- "nextobjectid": 688,
+ "nextlayerid": 11,
+ "nextobjectid": 697,
  "tilesets": [],
  "layers": [
   {"id": 1, "name": "areas", "type": "objectgroup", "draworder": "topdown", "opacity": 1, "visible": true, "x": 0, "y": 0, "objects": [
@@ -716,6 +716,19 @@
   {"id": 8, "name": "fires", "type": "objectgroup", "draworder": "topdown", "opacity": 1, "visible": true, "x": 0, "y": 0, "objects": [
    {"id": 686, "name": "", "type": "campfire", "x": 262, "y": 520, "width": 0, "height": 0, "point": true, "rotation": 0, "visible": true},
    {"id": 687, "name": "", "type": "campfire", "x": 1452, "y": 560, "width": 0, "height": 0, "point": true, "rotation": 0, "visible": true}
+  ]},
+  {"id": 9, "name": "stills", "type": "objectgroup", "draworder": "topdown", "opacity": 1, "visible": true, "x": 0, "y": 0, "objects": [
+   {"id": 688, "name": "", "type": "still", "x": 620, "y": 90, "width": 0, "height": 0, "rotation": 0, "visible": true, "point": true}
+  ]},
+  {"id": 10, "name": "wood", "type": "objectgroup", "draworder": "topdown", "opacity": 1, "visible": true, "x": 0, "y": 0, "objects": [
+   {"id": 689, "name": "", "type": "wood", "x": 590, "y": 160, "width": 0, "height": 0, "rotation": 0, "visible": true, "point": true},
+   {"id": 690, "name": "", "type": "wood", "x": 654, "y": 160, "width": 0, "height": 0, "rotation": 0, "visible": true, "point": true},
+   {"id": 691, "name": "", "type": "wood", "x": 534, "y": 100, "width": 0, "height": 0, "rotation": 0, "visible": true, "point": true},
+   {"id": 692, "name": "", "type": "wood", "x": 686, "y": 150, "width": 0, "height": 0, "rotation": 0, "visible": true, "point": true},
+   {"id": 693, "name": "", "type": "wood", "x": 640, "y": 236, "width": 0, "height": 0, "rotation": 0, "visible": true, "point": true},
+   {"id": 694, "name": "", "type": "wood", "x": 560, "y": 270, "width": 0, "height": 0, "rotation": 0, "visible": true, "point": true},
+   {"id": 695, "name": "", "type": "wood", "x": 470, "y": 190, "width": 0, "height": 0, "rotation": 0, "visible": true, "point": true},
+   {"id": 696, "name": "", "type": "wood", "x": 748, "y": 200, "width": 0, "height": 0, "rotation": 0, "visible": true, "point": true}
   ]}
  ]
 }

@@ -32,6 +32,10 @@ export interface GameMap {
   /** Campfires, placed by the middle of their foot. They shine at night. */
   readonly fires: readonly Point[]
   readonly places: readonly Place[]
+  /** The Still, placed by the middle of its foot. */
+  readonly still: Point
+  /** Where firewood is found. */
+  readonly wood: readonly Point[]
   readonly signs: readonly Sign[]
 }
 
@@ -69,7 +73,8 @@ function read (map: TiledMap): GameMap {
   const ground = layer('ground')
   const creek = ground.find(object => object.type === 'creek')
   const start = layer('places').find(object => object.type === 'start')
-  if (!creek?.polyline || !start) throw new Error('The map needs a creek and a start')
+  const still = layer('stills')[0]
+  if (!creek?.polyline || !start || !still) throw new Error('The map needs a creek, a start and a Still')
   return {
     width: map.width * map.tilewidth,
     height: map.height * map.tileheight,
@@ -83,6 +88,8 @@ function read (map: TiledMap): GameMap {
     fires: layer('fires').map(({ x, y }) => ({ x, y })),
     places: layer('places').filter(object => object.type !== 'start')
       .map(({ type, name, x, y }) => ({ kind: known(placeKinds, type), id: name, x, y })),
+    still: { x: still.x, y: still.y },
+    wood: layer('wood').map(({ x, y }) => ({ x, y })),
     signs: layer('signs').map(({ name, x, y }) => ({ id: name, x, y }))
   }
 }

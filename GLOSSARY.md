@@ -42,6 +42,9 @@ _Avoid_: Batch, burn
 The first, undrinkable part of a Run, which has to be poured away. German: Vorlauf.
 _Avoid_: Heads
 
+**Tails**:
+The last part of a Run, cloudy and foul-tasting, which spoils the Moonshine if it gets into the jars. German: Nachlauf.
+
 ### Places
 
 **Clearing**:

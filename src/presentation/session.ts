@@ -10,11 +10,10 @@ export class Session {
   /** A phone held upright stops the game for as long as it is held that way. */
   upright = false
   #state: GameState
-  readonly #onEvent: (event: GameEvent) => void
+  readonly #listeners: Array<(event: GameEvent) => void> = []
 
-  constructor (seed: number, onEvent: (event: GameEvent) => void) {
+  constructor (seed: number) {
     this.#state = newGame({ seed })
-    this.#onEvent = onEvent
   }
 
   get state (): GameState { return this.#state }
@@ -22,16 +21,23 @@ export class Session {
   get area (): AreaName { return areaAt(this.#state) }
   get wayHome (): Movement | null { return wayHome(this.#state) }
 
+  /** Whether a dialog of the game itself is open, which stops the time. */
+  get deciding (): boolean { return this.#state.run.phase === 'diluting' }
+  /** Whether neither the player nor the phone has stopped the game. */
   get running (): boolean { return !this.paused && !this.upright }
 
+  listen (listener: (event: GameEvent) => void): void {
+    this.#listeners.push(listener)
+  }
+
   advance (movement: Movement, seconds: number): void {
-    if (this.running) this.#take(advance(this.#state, movement, Math.min(seconds, longestFrame)))
+    if (this.running && !this.deciding) this.#take(advance(this.#state, movement, Math.min(seconds, longestFrame)))
   }
 
   /** Does what the action button offers. */
   doSuggested (): void {
     const todo = this.todo
-    if (todo) this.do(todo)
+    if (this.running && todo) this.#take(act(this.#state, todo))
   }
 
   do (action: Action): void {
@@ -40,6 +46,6 @@ export class Session {
 
   #take ({ state, events }: ReturnType<typeof act>): void {
     this.#state = state
-    events.forEach(this.#onEvent)
+    for (const event of events) for (const listener of this.#listeners) listener(event)
   }
 }

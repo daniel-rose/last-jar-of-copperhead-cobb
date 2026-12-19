@@ -6,6 +6,7 @@ export const test = base.extend<{ game: Page }>({
     const errors: string[] = []
     page.on('pageerror', error => errors.push(String(error)))
     page.on('console', entry => { if (entry.type() === 'error') errors.push(entry.text()) })
+    await page.clock.install() // runs in real time until a test runs it forward
     await page.goto('./')
     await expect(page.locator('#world canvas')).toBeVisible()
     await use(page)

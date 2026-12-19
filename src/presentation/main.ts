@@ -1,6 +1,8 @@
 import Phaser from 'phaser'
-import { calendar, type GameEvent, type GameState } from '../rules'
+import { calendar, isAdvice, type GameEvent, type GameState } from '../rules'
 import { pickLanguage, translate, type TextKey } from '../text'
+import { Dilution } from './dilution'
+import { Hud } from './hud'
 import { MovementInput } from './movement'
 import { Session } from './session'
 import './style.css'
@@ -26,8 +28,8 @@ for (const node of document.querySelectorAll<HTMLElement>('[data-label]')) node.
 
 const message = element('message')
 let messageSeconds = 0
-function say (key: TextKey, seconds: number): void {
-  message.textContent = text(key)
+function say (key: TextKey, seconds: number, values: Record<string, number> = {}): void {
+  message.textContent = text(key).replace(/\{(\w+)\}/g, (_, name: string) => `${values[name]}`)
   messageSeconds = seconds
 }
 /** Messages stay while the game is stopped, so nobody misses one behind a sheet. */
@@ -37,11 +39,18 @@ function ageMessage (seconds: number): void {
   if (messageSeconds <= 0) message.textContent = ''
 }
 
-function describe (event: GameEvent): TextKey {
+/** What is worth a message. Feeding, damping and wood show on screen anyway, and must not hide an announcement. */
+function announce (event: GameEvent): void {
   switch (event.type) {
-    case 'rummaged': return `rummaged.${event.found}`
-    case 'sign': return `sign.${event.sign}` as TextKey // tests/text.test.ts checks that every sign has one
-    case 'rested': return 'rested'
+    case 'rummaged': return say(`rummaged.${event.found}`, 4)
+    case 'sign': return say(`sign.${event.sign}` as TextKey, 5) // tests/text.test.ts checks that every sign has one
+    case 'rested': return say('rested', 4)
+    case 'lit': return say('run.lit', 6)
+    case 'foreshotsThrough': return say('run.foreshotsThrough', 8)
+    case 'tailsBegun': return say('run.tailsBegun', 8)
+    case 'poured': return say('run.poured', 4)
+    case 'potEmpty': return say('run.potEmpty', 8)
+    case 'bottled': return say(event.jars ? 'run.bottled' : 'run.nothingBottled', 10, { jars: event.jars, quality: event.quality })
   }
 }
 
@@ -58,7 +67,8 @@ function onPress (button: HTMLElement, action: () => void): void {
 
 // ---- the game
 
-const session = new Session(crypto.getRandomValues(new Uint32Array(1))[0]!, event => say(describe(event), event.type === 'sign' ? 5 : 4))
+const session = new Session(crypto.getRandomValues(new Uint32Array(1))[0]!)
+session.listen(announce)
 const movement = new MovementInput(element('stick'))
 window.readGame = () => structuredClone(session.state)
 
@@ -80,7 +90,7 @@ function showAction (): void {
   const todo = session.todo
   const label = text(todo ? `action.${todo.type}` : 'action.none')
   if (actionButton.textContent !== label) actionButton.textContent = label
-  actionButton.disabled = !todo
+  actionButton.disabled = !todo || isAdvice(todo)
 }
 onPress(actionButton, () => session.doSuggested())
 
@@ -112,8 +122,13 @@ function showPlace (): void {
   if (way) homeArrow.style.transform = `rotate(${Math.atan2(way.y, way.x)}rad)`
 }
 
+const hud = new Hud()
+const dilution = new Dilution(session)
+
 game.events.on(Phaser.Core.Events.POST_STEP, (_time: number, milliseconds: number) => {
   showAction()
+  hud.show(session.state)
+  if (dilution.update()) movement.release()
   showPlace()
   showClock()
   ageMessage(milliseconds / 1000)
@@ -131,6 +146,7 @@ function openMenu (next: Menu | null): void {
   for (const [name, sheet] of Object.entries(sheets)) sheet.hidden = name !== next
   movement.release()
   if (next) sheets[next].querySelector('button')!.focus()
+  else if (dilution.open) dilution.focus()
   else (document.activeElement as HTMLElement | null)?.blur()
 }
 onPress(element('pause'), () => openMenu('paused'))
@@ -149,8 +165,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) openM
 addEventListener('keydown', event => {
   if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
   if (event.code === 'KeyP' || event.code === 'Escape') openMenu(menu ? null : 'paused')
-  else if (event.code === 'KeyR' && !menu) openMenu('resting')
-  else if (event.code === 'Space' && !menu) {
+  else if (event.code === 'KeyR' && !menu && !dilution.open) openMenu('resting')
+  else if (event.code === 'Space' && !menu && !dilution.open) {
     event.preventDefault() // otherwise it would also press whichever button has the focus
     session.doSuggested()
   }

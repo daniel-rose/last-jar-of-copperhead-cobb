@@ -22,6 +22,7 @@ export class MovementInput {
     this.#knob = stick.querySelector('i')!
     addEventListener('keydown', event => {
       if (!(event.code in keys) || event.ctrlKey || event.metaKey || event.altKey) return
+      if (event.target instanceof HTMLInputElement) return // the arrow keys move a slider there
       this.#held.add(event.code)
       event.preventDefault()
     })
